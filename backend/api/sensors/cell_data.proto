@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package sensors;
+
+option go_package = "github.com/tousart/factory_analyst/pkg/api/sensors;sensors";
+
+import "google/protobuf/timestamp.proto";
+
+// CellData — сообщение топика данных датчиков.
+message CellData {
+  // Идентификатор ячейки (считывается с маркировки).
+  string cell_id = 1;
+  // Идентификатор партии. Нужен для показателей партии.
+  string batch_id = 2;
+  // Модель ячейки, например «INR21700-50». По ней из справочника берутся допуски и обязательные показатели.
+  string model = 3;
+  // Форм-фактор ячейки.
+  CellType type = 4;
+  // Время отправки.
+  google.protobuf.Timestamp send_time = 5;
+
+  // Показатели одной группы.
+  oneof payload {
+    Dimensions dimensions = 10;
+    Temperature temperature = 11;
+    Electrical electrical = 12;
+  }
+}
+
+// Форм-фактор ячейки.
+enum CellType {
+  CELL_TYPE_UNSPECIFIED = 0;
+  // Цилиндрическая (18650, 21700).
+  CELL_TYPE_CYLINDRICAL = 1;
+  // Плоская (pouch).
+  CELL_TYPE_POUCH = 2;
+}
+
+// Габариты и масса.
+message Dimensions {
+  // Цилиндрическая ячейка.
+  optional double diameter_mm = 1;
+  optional double height_mm = 2;
+  // Плоская ячейка.
+  optional double length_mm = 3;
+  optional double width_mm = 4;
+  optional double thickness_mm = 5;
+  // Для всех типов.
+  optional double mass_g = 6;
+}
+
+// Температура ячейки в момент измерения.
+message Temperature {
+  optional double cell_temperature_c = 1;
+}
+
+// Электрические параметры.
+message Electrical {
+  // Напряжение разомкнутой цепи, В.
+  optional double ocv_v = 1;
+  // Внутреннее сопротивление на переменном токе 1 кГц, мОм.
+  optional double acir_mohm = 2;
+}
