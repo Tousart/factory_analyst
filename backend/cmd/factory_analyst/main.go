@@ -16,7 +16,11 @@ func main() {
 
 	log.Printf("Starting app in %s environment", cfg.Environment)
 
-	if err := server.NewServer(cfg.Host(), cfg.GatewayHost(), app.NewApp().Transports...).Run(); err != nil {
+	if err := server.NewServer(
+		cfg.Host(),
+		cfg.GatewayHost(),
+		app.NewApp().Transports...,
+	).Run(); err != nil {
 		log.Fatal("Error starting app: ", err)
 	}
 }
