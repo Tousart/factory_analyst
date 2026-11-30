@@ -16,11 +16,34 @@ const (
 
 	envFactoryAnalystStgGatewayHost  = "FACTORY_ANALYST_STG_GATEWAY_HOST"
 	envFactoryAnalystProdGatewayHost = "FACTORY_ANALYST_PROD_GATEWAY_HOST"
+
+	envPostgresStgDSN  = "FACTORY_ANALYST_STG_POSTGRES_DSN"
+	envPostgresProdDSN = "FACTORY_ANALYST_PROD_POSTGRES_DSN"
 )
 
 type Config struct {
 	Environment Environment `yaml:"environment"`
 	Hosts       Hosts       `yaml:"hosts"`
+	Postgres    Postgres    `yaml:"postgres"`
+}
+
+// Postgres хранит строки подключения к БД подсистемы.
+type Postgres struct {
+	LocalDSN string `yaml:"local_dsn"`
+	StgDSN   string `yaml:"-"`
+	ProdDSN  string `yaml:"-"`
+}
+
+// PostgresDSN возвращает строку подключения к БД для текущего окружения.
+func (c *Config) PostgresDSN() string {
+	switch c.Environment {
+	case EnvironmentStg:
+		return c.Postgres.StgDSN
+	case EnvironmentProd:
+		return c.Postgres.ProdDSN
+	default:
+		return c.Postgres.LocalDSN
+	}
 }
 
 // Environment определяет, в каком окружении запускается приложение.
@@ -114,6 +137,8 @@ func Load(path string) (*Config, error) {
 	cfg.Hosts.FactoryAnalyst.ProdHost = os.Getenv(envFactoryAnalystProdHost)
 	cfg.Hosts.FactoryAnalyst.StgGatewayHost = os.Getenv(envFactoryAnalystStgGatewayHost)
 	cfg.Hosts.FactoryAnalyst.ProdGatewayHost = os.Getenv(envFactoryAnalystProdGatewayHost)
+	cfg.Postgres.StgDSN = os.Getenv(envPostgresStgDSN)
+	cfg.Postgres.ProdDSN = os.Getenv(envPostgresProdDSN)
 
 	if err := cfg.validateHost(path); err != nil {
 		return nil, err
@@ -123,7 +148,27 @@ func Load(path string) (*Config, error) {
 		return nil, err
 	}
 
+	if err := cfg.validatePostgresDSN(path); err != nil {
+		return nil, err
+	}
+
 	return &cfg, nil
+}
+
+// validatePostgresDSN проверяет, что задана строка подключения к БД для выбранного окружения.
+func (c *Config) validatePostgresDSN(path string) error {
+	if c.PostgresDSN() != "" {
+		return nil
+	}
+
+	switch c.Environment {
+	case EnvironmentStg:
+		return fmt.Errorf("env %s is not set", envPostgresStgDSN)
+	case EnvironmentProd:
+		return fmt.Errorf("env %s is not set", envPostgresProdDSN)
+	default:
+		return fmt.Errorf("config %s: postgres.local_dsn is empty", path)
+	}
 }
 
 // validateHost проверяет, что задан адрес gRPC-сервера для выбранного окружения.

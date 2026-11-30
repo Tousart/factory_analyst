@@ -79,7 +79,7 @@ type CellData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Идентификатор ячейки (считывается с маркировки).
 	CellId string `protobuf:"bytes,1,opt,name=cell_id,json=cellId,proto3" json:"cell_id,omitempty"`
-	// Идентификатор партии. Нужен для показателей партии и как ключ партиционирования топика.
+	// Идентификатор партии. Нужен для показателей партии.
 	BatchId string `protobuf:"bytes,2,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
 	// Модель ячейки, например «INR21700-50». По ней из справочника берутся допуски и обязательные показатели.
 	Model string `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`

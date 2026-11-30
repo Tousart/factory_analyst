@@ -11,3 +11,6 @@ func NewService(
 		analystRepo: analystRepo,
 	}
 }
+
+type AnalystRepository interface {
+}

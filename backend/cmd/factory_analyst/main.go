@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 
 	"github.com/tousart/factory_analyst/app"
@@ -16,11 +17,17 @@ func main() {
 
 	log.Printf("Starting app in %s environment", cfg.Environment)
 
+	a, err := app.NewApp(context.Background(), cfg)
+	if err != nil {
+		log.Fatal("Error initializing app: ", err)
+	}
+	defer a.Close()
+
 	if err := server.NewServer(
 		cfg.Host(),
 		cfg.GatewayHost(),
-		app.NewApp().Transports...,
+		a.Transports...,
 	).Run(); err != nil {
-		log.Fatal("Error starting app: ", err)
+		log.Println("Error starting app: ", err)
 	}
 }

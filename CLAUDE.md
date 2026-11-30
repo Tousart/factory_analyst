@@ -90,7 +90,16 @@ Kafka используется только на входе. Решение о �
 
 ## Текущее состояние кода
 
-Проект на раннем этапе. Готов каркас gRPC + grpc-gateway, Kafka, PostgreSQL и предметная логика пока не реализованы. `GetUsersByIDs` — демонстрационная ручка-заглушка.
+Проект на раннем этапе. Готов каркас gRPC + grpc-gateway, подключение к PostgreSQL (pgx) и кэш справочников с ручкой `Admin.Reload`. Kafka и предметная логика пока не реализованы. `GetUsersByIDs` — демонстрационная ручка-заглушка.
+
+### Кэш справочников и API `admin`
+
+Модели ячеек, показатели и допуски (`cell_models`, `parameters`, `model_parameters`) хранятся в БД, а сервис держит их копию в памяти: `internal/repository/admin/local.Cache`. Чтение из БД — `internal/repository/admin/postgres.Repository`. Источник истины — БД, кэш только для чтения при обработке сообщений.
+
+- Кэш заполняется при старте (`app.NewApp` вызывает `Reload`). Если справочники не загрузились, сервис не стартует.
+- `Admin.Reload` (`POST /admin/reload`) перечитывает справочники одной read-only транзакцией и подменяет мапы целиком под `RWMutex`. Если чтение из БД не удалось, кэш остаётся прежним.
+- Ручки `admin` для изменения справочников (добавить модель, показатель, допуск) после записи в БД должны вызывать `Reload`.
+- Кэш локален для экземпляра сервиса: при нескольких экземплярах `Reload` нужно вызвать на каждом.
 
 Код сервиса лежит в `backend/` (там же `go.mod`), в корне репозитория остаются `Makefile`, `schemas/` и этот файл. Пути ниже указаны относительно `backend/`.
 
@@ -98,23 +107,27 @@ Kafka используется только на входе. Решение о �
 cmd/factory_analyst/main.go   — точка входа: загрузка конфига, запуск сервера
 app/app.go                    — DI: repository → service → transport
 config/                       — config.yaml + .env, окружения local | stg | prod
-api/analyst/*.proto           — gRPC-контракты с HTTP-аннотациями (google.api.http)
+api/analyst/*.proto           — gRPC-контракты аналитики с HTTP-аннотациями (google.api.http)
+api/admin/admin.proto         — API справочников (admin)
 api/sensors/cell_data.proto   — контракт сообщения топика данных датчиков (Kafka)
 pkg/api/                      — сгенерированный код (не править руками, `make proto`)
 pkg/server/                   — gRPC-сервер + grpc-gateway, graceful shutdown
-internal/transport/analyst/   — реализация gRPC-хендлеров
-internal/service/analyst/     — бизнес-логика
-internal/repository/analyst/  — доступ к данным
-internal/repository/models/   — модели хранилища
+migrations/                   — SQL-миграции БД (NNNN_name.up.sql / .down.sql, формат golang-migrate)
+internal/transport/{analyst,admin}/   — реализация gRPC-хендлеров
+internal/service/{analyst,admin}/     — бизнес-логика
+internal/repository/analyst/          — доступ к данным аналитики
+internal/repository/admin/postgres/   — справочники в PostgreSQL
+internal/repository/admin/local/      — справочники в памяти (кэш)
+internal/repository/models/           — модели хранилища
 ```
 
 ### Слои и соглашения
 
 - Порядок зависимостей: transport → service → repository. Каждый слой объявляет нужные ему интерфейсы зависимостей у себя в `interfaces.go`: `AnalystService` в transport, `AnalystRepository` в service.
 - Новый транспорт реализует `server.Service` (`Register` + `RegisterGateway`) и добавляется в `App.Transports` в `app/app.go`.
-- Одна ручка — один файл в `internal/transport/analyst/` (например, `get_users_by_ids.go`), тест к ней лежит рядом (`*_test.go`, табличные тесты).
+- Одна ручка — один файл в `internal/transport/<api>/` (например, `get_users_by_ids.go`, `reload.go`), тест к ней лежит рядом (`*_test.go`, табличные тесты).
 - Комментарии и сообщения пишутся на русском.
-- REST API не пишется отдельно: он строится из proto через grpc-gateway. Новая ручка — это rpc в `backend.proto` с `option (google.api.http)` и сообщения в `messages.proto`, затем `make proto`.
+- REST API не пишется отдельно: он строится из proto через grpc-gateway. Новая ручка — это rpc в proto нужного API (`api/analyst/backend.proto`, `api/admin/admin.proto`) с `option (google.api.http)`, затем `make proto`.
 
 ## Команды
 
@@ -131,3 +144,4 @@ make proto        # перегенерировать backend/pkg/api из backen
 
 - `CONFIG_PATH` указывает путь к YAML-конфигу. `.env` подгружается автоматически из рабочей директории (`backend/` при `make run`), если он есть.
 - `environment: local | stg | prod`. Для `local` адреса берутся из `config.yaml` (gRPC `localhost:8080`, gateway `localhost:8082`). Для `stg` и `prod` они задаются через env: `FACTORY_ANALYST_{STG,PROD}_HOST` и `FACTORY_ANALYST_{STG,PROD}_GATEWAY_HOST`.
+- PostgreSQL: для `local` строка подключения берётся из `postgres.local_dsn` (локальная БД `factory_analyst` через unix-сокет, пользователь ОС). Для `stg` и `prod` — из env `FACTORY_ANALYST_{STG,PROD}_POSTGRES_DSN`.
