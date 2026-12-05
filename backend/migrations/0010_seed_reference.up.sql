@@ -48,15 +48,9 @@ FROM (VALUES
 JOIN cell_models m ON m.name = t.model_name
 JOIN parameters  p ON p.code = t.parameter_code;
 
--- Правила алертов: N событий за окно времени, по всей линии.
-INSERT INTO alert_rules (event, parameter_id, window_seconds, threshold_count, level)
-SELECT t.event::alert_event, p.id, t.window_seconds, t.threshold_count, t.level::alert_level
-FROM (VALUES
-    ('CELL_DEFECT',      NULL,        300, 10, 'WARNING'),
-    ('CELL_DEFECT',      NULL,         60, 10, 'CRITICAL'),
-    ('OUT_OF_TOLERANCE', 'ocv_v',     300,  5, 'WARNING'),
-    ('OUT_OF_TOLERANCE', 'acir_mohm', 300,  5, 'WARNING'),
-    ('OUT_OF_TOLERANCE', 'mass_g',    300,  5, 'WARNING'),
-    ('MESSAGE_REJECTED', NULL,         60,  5, 'WARNING')
-) AS t (event, parameter_code, window_seconds, threshold_count, level)
-LEFT JOIN parameters p ON p.code = t.parameter_code;
+-- Правила алертов: N событий типа event_type за окно времени.
+-- escalate_after_seconds — через сколько открытый алерт перерастает в CRITICAL (NULL — не перерастает).
+INSERT INTO alert_rules (event_type, description, threshold_count, window_seconds, default_level, escalate_after_seconds) VALUES
+    ('DEFECT_CELL',      'Повышенный брак ячеек',                       2, 60, 'WARNING',  300),
+    ('MESSAGE_REJECTED', 'Некорректные сообщения от датчиков',          5, 60, 'WARNING',  300),
+    ('PANIC',            'Паника в сервисе, перехваченная recover',     1, 60, 'CRITICAL', NULL);
