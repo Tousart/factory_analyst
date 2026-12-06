@@ -11,8 +11,8 @@ import (
 
 func (t *Transport) Reload(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
 	if err := t.adminSrv.Reload(ctx); err != nil {
-		log.Println("Reload справочников:", err)
-		return nil, status.Error(codes.Internal, "не удалось перечитать справочники")
+		log.Printf("failed to call Reload: %v", err)
+		return nil, status.Errorf(codes.Internal, "не удалось перечитать справочники: %v", err)
 	}
 
 	return &emptypb.Empty{}, nil

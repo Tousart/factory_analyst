@@ -12,19 +12,14 @@ message CellData {
   string cell_id = 1;
   // Идентификатор партии. Нужен для показателей партии.
   string batch_id = 2;
-  // Модель ячейки, например «INR21700-50». По ней из справочника берутся допуски и обязательные показатели.
-  string model = 3;
+  // ID модели ячейки из справочника factory_analyst (API admin). По нему берутся допуски и обязательные показатели.
+  int64 model_id = 3;
   // Форм-фактор ячейки.
   CellType type = 4;
   // Время отправки.
   google.protobuf.Timestamp send_time = 5;
-
-  // Показатели одной группы.
-  oneof payload {
-    Dimensions dimensions = 10;
-    Temperature temperature = 11;
-    Electrical electrical = 12;
-  }
+  // Показатели ячейки. Показатель, которого нет в списке, не получен.
+  repeated Measurement measurements = 6;
 }
 
 // Форм-фактор ячейки.
@@ -36,28 +31,39 @@ enum CellType {
   CELL_TYPE_POUCH = 2;
 }
 
-// Габариты и масса.
-message Dimensions {
-  // Цилиндрическая ячейка.
-  optional double diameter_mm = 1;
-  optional double height_mm = 2;
-  // Плоская ячейка.
-  optional double length_mm = 3;
-  optional double width_mm = 4;
-  optional double thickness_mm = 5;
-  // Для всех типов.
-  optional double mass_g = 6;
+// Показатель ячейки.
+message Measurement {
+  // Код показателя.
+  ParameterCode code = 1;
+  // Значение в единицах показателя из справочника parameters.
+  double value = 2;
 }
 
-// Температура ячейки в момент измерения.
-message Temperature {
-  optional double cell_temperature_c = 1;
-}
+// Код контролируемого показателя. Соответствует строке справочника parameters.
+enum ParameterCode {
+  PARAMETER_CODE_UNSPECIFIED = 0;
 
-// Электрические параметры.
-message Electrical {
+  // Габариты и масса.
+  // Диаметр, мм. Цилиндрическая ячейка.
+  PARAMETER_CODE_DIAMETER_MM = 1;
+  // Высота, мм. Цилиндрическая ячейка.
+  PARAMETER_CODE_HEIGHT_MM = 2;
+  // Длина, мм. Плоская ячейка.
+  PARAMETER_CODE_LENGTH_MM = 3;
+  // Ширина, мм. Плоская ячейка.
+  PARAMETER_CODE_WIDTH_MM = 4;
+  // Толщина, мм. Плоская ячейка.
+  PARAMETER_CODE_THICKNESS_MM = 5;
+  // Масса, г. Все типы.
+  PARAMETER_CODE_MASS_G = 6;
+
+  // Температура.
+  // Температура ячейки в момент измерения, °C.
+  PARAMETER_CODE_CELL_TEMPERATURE_C = 7;
+
+  // Электрические параметры.
   // Напряжение разомкнутой цепи, В.
-  optional double ocv_v = 1;
+  PARAMETER_CODE_OCV_V = 8;
   // Внутреннее сопротивление на переменном токе 1 кГц, мОм.
-  optional double acir_mohm = 2;
+  PARAMETER_CODE_ACIR_MOHM = 9;
 }

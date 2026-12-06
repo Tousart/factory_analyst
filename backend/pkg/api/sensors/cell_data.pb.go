@@ -74,6 +74,89 @@ func (CellType) EnumDescriptor() ([]byte, []int) {
 	return file_sensors_cell_data_proto_rawDescGZIP(), []int{0}
 }
 
+// Код контролируемого показателя. Соответствует строке справочника parameters.
+type ParameterCode int32
+
+const (
+	ParameterCode_PARAMETER_CODE_UNSPECIFIED ParameterCode = 0
+	// Габариты и масса.
+	// Диаметр, мм. Цилиндрическая ячейка.
+	ParameterCode_PARAMETER_CODE_DIAMETER_MM ParameterCode = 1
+	// Высота, мм. Цилиндрическая ячейка.
+	ParameterCode_PARAMETER_CODE_HEIGHT_MM ParameterCode = 2
+	// Длина, мм. Плоская ячейка.
+	ParameterCode_PARAMETER_CODE_LENGTH_MM ParameterCode = 3
+	// Ширина, мм. Плоская ячейка.
+	ParameterCode_PARAMETER_CODE_WIDTH_MM ParameterCode = 4
+	// Толщина, мм. Плоская ячейка.
+	ParameterCode_PARAMETER_CODE_THICKNESS_MM ParameterCode = 5
+	// Масса, г. Все типы.
+	ParameterCode_PARAMETER_CODE_MASS_G ParameterCode = 6
+	// Температура.
+	// Температура ячейки в момент измерения, °C.
+	ParameterCode_PARAMETER_CODE_CELL_TEMPERATURE_C ParameterCode = 7
+	// Электрические параметры.
+	// Напряжение разомкнутой цепи, В.
+	ParameterCode_PARAMETER_CODE_OCV_V ParameterCode = 8
+	// Внутреннее сопротивление на переменном токе 1 кГц, мОм.
+	ParameterCode_PARAMETER_CODE_ACIR_MOHM ParameterCode = 9
+)
+
+// Enum value maps for ParameterCode.
+var (
+	ParameterCode_name = map[int32]string{
+		0: "PARAMETER_CODE_UNSPECIFIED",
+		1: "PARAMETER_CODE_DIAMETER_MM",
+		2: "PARAMETER_CODE_HEIGHT_MM",
+		3: "PARAMETER_CODE_LENGTH_MM",
+		4: "PARAMETER_CODE_WIDTH_MM",
+		5: "PARAMETER_CODE_THICKNESS_MM",
+		6: "PARAMETER_CODE_MASS_G",
+		7: "PARAMETER_CODE_CELL_TEMPERATURE_C",
+		8: "PARAMETER_CODE_OCV_V",
+		9: "PARAMETER_CODE_ACIR_MOHM",
+	}
+	ParameterCode_value = map[string]int32{
+		"PARAMETER_CODE_UNSPECIFIED":        0,
+		"PARAMETER_CODE_DIAMETER_MM":        1,
+		"PARAMETER_CODE_HEIGHT_MM":          2,
+		"PARAMETER_CODE_LENGTH_MM":          3,
+		"PARAMETER_CODE_WIDTH_MM":           4,
+		"PARAMETER_CODE_THICKNESS_MM":       5,
+		"PARAMETER_CODE_MASS_G":             6,
+		"PARAMETER_CODE_CELL_TEMPERATURE_C": 7,
+		"PARAMETER_CODE_OCV_V":              8,
+		"PARAMETER_CODE_ACIR_MOHM":          9,
+	}
+)
+
+func (x ParameterCode) Enum() *ParameterCode {
+	p := new(ParameterCode)
+	*p = x
+	return p
+}
+
+func (x ParameterCode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ParameterCode) Descriptor() protoreflect.EnumDescriptor {
+	return file_sensors_cell_data_proto_enumTypes[1].Descriptor()
+}
+
+func (ParameterCode) Type() protoreflect.EnumType {
+	return &file_sensors_cell_data_proto_enumTypes[1]
+}
+
+func (x ParameterCode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ParameterCode.Descriptor instead.
+func (ParameterCode) EnumDescriptor() ([]byte, []int) {
+	return file_sensors_cell_data_proto_rawDescGZIP(), []int{1}
+}
+
 // CellData — сообщение топика данных датчиков.
 type CellData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -81,20 +164,14 @@ type CellData struct {
 	CellId string `protobuf:"bytes,1,opt,name=cell_id,json=cellId,proto3" json:"cell_id,omitempty"`
 	// Идентификатор партии. Нужен для показателей партии.
 	BatchId string `protobuf:"bytes,2,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	// Модель ячейки, например «INR21700-50». По ней из справочника берутся допуски и обязательные показатели.
-	Model string `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
+	// ID модели ячейки из справочника factory_analyst (API admin). По нему берутся допуски и обязательные показатели.
+	ModelId int64 `protobuf:"varint,3,opt,name=model_id,json=modelId,proto3" json:"model_id,omitempty"`
 	// Форм-фактор ячейки.
 	Type CellType `protobuf:"varint,4,opt,name=type,proto3,enum=sensors.CellType" json:"type,omitempty"`
 	// Время отправки.
 	SendTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=send_time,json=sendTime,proto3" json:"send_time,omitempty"`
-	// Показатели одной группы.
-	//
-	// Types that are valid to be assigned to Payload:
-	//
-	//	*CellData_Dimensions
-	//	*CellData_Temperature
-	//	*CellData_Electrical
-	Payload       isCellData_Payload `protobuf_oneof:"payload"`
+	// Показатели ячейки. Показатель, которого нет в списке, не получен.
+	Measurements  []*Measurement `protobuf:"bytes,6,rep,name=measurements,proto3" json:"measurements,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -143,11 +220,11 @@ func (x *CellData) GetBatchId() string {
 	return ""
 }
 
-func (x *CellData) GetModel() string {
+func (x *CellData) GetModelId() int64 {
 	if x != nil {
-		return x.Model
+		return x.ModelId
 	}
-	return ""
+	return 0
 }
 
 func (x *CellData) GetType() CellType {
@@ -164,92 +241,38 @@ func (x *CellData) GetSendTime() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *CellData) GetPayload() isCellData_Payload {
+func (x *CellData) GetMeasurements() []*Measurement {
 	if x != nil {
-		return x.Payload
+		return x.Measurements
 	}
 	return nil
 }
 
-func (x *CellData) GetDimensions() *Dimensions {
-	if x != nil {
-		if x, ok := x.Payload.(*CellData_Dimensions); ok {
-			return x.Dimensions
-		}
-	}
-	return nil
-}
-
-func (x *CellData) GetTemperature() *Temperature {
-	if x != nil {
-		if x, ok := x.Payload.(*CellData_Temperature); ok {
-			return x.Temperature
-		}
-	}
-	return nil
-}
-
-func (x *CellData) GetElectrical() *Electrical {
-	if x != nil {
-		if x, ok := x.Payload.(*CellData_Electrical); ok {
-			return x.Electrical
-		}
-	}
-	return nil
-}
-
-type isCellData_Payload interface {
-	isCellData_Payload()
-}
-
-type CellData_Dimensions struct {
-	Dimensions *Dimensions `protobuf:"bytes,10,opt,name=dimensions,proto3,oneof"`
-}
-
-type CellData_Temperature struct {
-	Temperature *Temperature `protobuf:"bytes,11,opt,name=temperature,proto3,oneof"`
-}
-
-type CellData_Electrical struct {
-	Electrical *Electrical `protobuf:"bytes,12,opt,name=electrical,proto3,oneof"`
-}
-
-func (*CellData_Dimensions) isCellData_Payload() {}
-
-func (*CellData_Temperature) isCellData_Payload() {}
-
-func (*CellData_Electrical) isCellData_Payload() {}
-
-// Габариты и масса.
-type Dimensions struct {
+// Показатель ячейки.
+type Measurement struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Цилиндрическая ячейка.
-	DiameterMm *float64 `protobuf:"fixed64,1,opt,name=diameter_mm,json=diameterMm,proto3,oneof" json:"diameter_mm,omitempty"`
-	HeightMm   *float64 `protobuf:"fixed64,2,opt,name=height_mm,json=heightMm,proto3,oneof" json:"height_mm,omitempty"`
-	// Плоская ячейка.
-	LengthMm    *float64 `protobuf:"fixed64,3,opt,name=length_mm,json=lengthMm,proto3,oneof" json:"length_mm,omitempty"`
-	WidthMm     *float64 `protobuf:"fixed64,4,opt,name=width_mm,json=widthMm,proto3,oneof" json:"width_mm,omitempty"`
-	ThicknessMm *float64 `protobuf:"fixed64,5,opt,name=thickness_mm,json=thicknessMm,proto3,oneof" json:"thickness_mm,omitempty"`
-	// Для всех типов.
-	MassG         *float64 `protobuf:"fixed64,6,opt,name=mass_g,json=massG,proto3,oneof" json:"mass_g,omitempty"`
+	// Код показателя.
+	Code ParameterCode `protobuf:"varint,1,opt,name=code,proto3,enum=sensors.ParameterCode" json:"code,omitempty"`
+	// Значение в единицах показателя из справочника parameters.
+	Value         float64 `protobuf:"fixed64,2,opt,name=value,proto3" json:"value,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *Dimensions) Reset() {
-	*x = Dimensions{}
+func (x *Measurement) Reset() {
+	*x = Measurement{}
 	mi := &file_sensors_cell_data_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *Dimensions) String() string {
+func (x *Measurement) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Dimensions) ProtoMessage() {}
+func (*Measurement) ProtoMessage() {}
 
-func (x *Dimensions) ProtoReflect() protoreflect.Message {
+func (x *Measurement) ProtoReflect() protoreflect.Message {
 	mi := &file_sensors_cell_data_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -261,149 +284,21 @@ func (x *Dimensions) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use Dimensions.ProtoReflect.Descriptor instead.
-func (*Dimensions) Descriptor() ([]byte, []int) {
+// Deprecated: Use Measurement.ProtoReflect.Descriptor instead.
+func (*Measurement) Descriptor() ([]byte, []int) {
 	return file_sensors_cell_data_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *Dimensions) GetDiameterMm() float64 {
-	if x != nil && x.DiameterMm != nil {
-		return *x.DiameterMm
-	}
-	return 0
-}
-
-func (x *Dimensions) GetHeightMm() float64 {
-	if x != nil && x.HeightMm != nil {
-		return *x.HeightMm
-	}
-	return 0
-}
-
-func (x *Dimensions) GetLengthMm() float64 {
-	if x != nil && x.LengthMm != nil {
-		return *x.LengthMm
-	}
-	return 0
-}
-
-func (x *Dimensions) GetWidthMm() float64 {
-	if x != nil && x.WidthMm != nil {
-		return *x.WidthMm
-	}
-	return 0
-}
-
-func (x *Dimensions) GetThicknessMm() float64 {
-	if x != nil && x.ThicknessMm != nil {
-		return *x.ThicknessMm
-	}
-	return 0
-}
-
-func (x *Dimensions) GetMassG() float64 {
-	if x != nil && x.MassG != nil {
-		return *x.MassG
-	}
-	return 0
-}
-
-// Температура ячейки в момент измерения.
-type Temperature struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	CellTemperatureC *float64               `protobuf:"fixed64,1,opt,name=cell_temperature_c,json=cellTemperatureC,proto3,oneof" json:"cell_temperature_c,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *Temperature) Reset() {
-	*x = Temperature{}
-	mi := &file_sensors_cell_data_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Temperature) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Temperature) ProtoMessage() {}
-
-func (x *Temperature) ProtoReflect() protoreflect.Message {
-	mi := &file_sensors_cell_data_proto_msgTypes[2]
+func (x *Measurement) GetCode() ParameterCode {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
+		return x.Code
 	}
-	return mi.MessageOf(x)
+	return ParameterCode_PARAMETER_CODE_UNSPECIFIED
 }
 
-// Deprecated: Use Temperature.ProtoReflect.Descriptor instead.
-func (*Temperature) Descriptor() ([]byte, []int) {
-	return file_sensors_cell_data_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *Temperature) GetCellTemperatureC() float64 {
-	if x != nil && x.CellTemperatureC != nil {
-		return *x.CellTemperatureC
-	}
-	return 0
-}
-
-// Электрические параметры.
-type Electrical struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Напряжение разомкнутой цепи, В.
-	OcvV *float64 `protobuf:"fixed64,1,opt,name=ocv_v,json=ocvV,proto3,oneof" json:"ocv_v,omitempty"`
-	// Внутреннее сопротивление на переменном токе 1 кГц, мОм.
-	AcirMohm      *float64 `protobuf:"fixed64,2,opt,name=acir_mohm,json=acirMohm,proto3,oneof" json:"acir_mohm,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Electrical) Reset() {
-	*x = Electrical{}
-	mi := &file_sensors_cell_data_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Electrical) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Electrical) ProtoMessage() {}
-
-func (x *Electrical) ProtoReflect() protoreflect.Message {
-	mi := &file_sensors_cell_data_proto_msgTypes[3]
+func (x *Measurement) GetValue() float64 {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Electrical.ProtoReflect.Descriptor instead.
-func (*Electrical) Descriptor() ([]byte, []int) {
-	return file_sensors_cell_data_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *Electrical) GetOcvV() float64 {
-	if x != nil && x.OcvV != nil {
-		return *x.OcvV
-	}
-	return 0
-}
-
-func (x *Electrical) GetAcirMohm() float64 {
-	if x != nil && x.AcirMohm != nil {
-		return *x.AcirMohm
+		return x.Value
 	}
 	return 0
 }
@@ -412,53 +307,32 @@ var File_sensors_cell_data_proto protoreflect.FileDescriptor
 
 const file_sensors_cell_data_proto_rawDesc = "" +
 	"\n" +
-	"\x17sensors/cell_data.proto\x12\asensors\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe7\x02\n" +
+	"\x17sensors/cell_data.proto\x12\asensors\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf3\x01\n" +
 	"\bCellData\x12\x17\n" +
 	"\acell_id\x18\x01 \x01(\tR\x06cellId\x12\x19\n" +
-	"\bbatch_id\x18\x02 \x01(\tR\abatchId\x12\x14\n" +
-	"\x05model\x18\x03 \x01(\tR\x05model\x12%\n" +
+	"\bbatch_id\x18\x02 \x01(\tR\abatchId\x12\x19\n" +
+	"\bmodel_id\x18\x03 \x01(\x03R\amodelId\x12%\n" +
 	"\x04type\x18\x04 \x01(\x0e2\x11.sensors.CellTypeR\x04type\x127\n" +
-	"\tsend_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bsendTime\x125\n" +
-	"\n" +
-	"dimensions\x18\n" +
-	" \x01(\v2\x13.sensors.DimensionsH\x00R\n" +
-	"dimensions\x128\n" +
-	"\vtemperature\x18\v \x01(\v2\x14.sensors.TemperatureH\x00R\vtemperature\x125\n" +
-	"\n" +
-	"electrical\x18\f \x01(\v2\x13.sensors.ElectricalH\x00R\n" +
-	"electricalB\t\n" +
-	"\apayload\"\xaf\x02\n" +
-	"\n" +
-	"Dimensions\x12$\n" +
-	"\vdiameter_mm\x18\x01 \x01(\x01H\x00R\n" +
-	"diameterMm\x88\x01\x01\x12 \n" +
-	"\theight_mm\x18\x02 \x01(\x01H\x01R\bheightMm\x88\x01\x01\x12 \n" +
-	"\tlength_mm\x18\x03 \x01(\x01H\x02R\blengthMm\x88\x01\x01\x12\x1e\n" +
-	"\bwidth_mm\x18\x04 \x01(\x01H\x03R\awidthMm\x88\x01\x01\x12&\n" +
-	"\fthickness_mm\x18\x05 \x01(\x01H\x04R\vthicknessMm\x88\x01\x01\x12\x1a\n" +
-	"\x06mass_g\x18\x06 \x01(\x01H\x05R\x05massG\x88\x01\x01B\x0e\n" +
-	"\f_diameter_mmB\f\n" +
-	"\n" +
-	"_height_mmB\f\n" +
-	"\n" +
-	"_length_mmB\v\n" +
-	"\t_width_mmB\x0f\n" +
-	"\r_thickness_mmB\t\n" +
-	"\a_mass_g\"W\n" +
-	"\vTemperature\x121\n" +
-	"\x12cell_temperature_c\x18\x01 \x01(\x01H\x00R\x10cellTemperatureC\x88\x01\x01B\x15\n" +
-	"\x13_cell_temperature_c\"`\n" +
-	"\n" +
-	"Electrical\x12\x18\n" +
-	"\x05ocv_v\x18\x01 \x01(\x01H\x00R\x04ocvV\x88\x01\x01\x12 \n" +
-	"\tacir_mohm\x18\x02 \x01(\x01H\x01R\bacirMohm\x88\x01\x01B\b\n" +
-	"\x06_ocv_vB\f\n" +
-	"\n" +
-	"_acir_mohm*U\n" +
+	"\tsend_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bsendTime\x128\n" +
+	"\fmeasurements\x18\x06 \x03(\v2\x14.sensors.MeasurementR\fmeasurements\"O\n" +
+	"\vMeasurement\x12*\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x16.sensors.ParameterCodeR\x04code\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x01R\x05value*U\n" +
 	"\bCellType\x12\x19\n" +
 	"\x15CELL_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15CELL_TYPE_CYLINDRICAL\x10\x01\x12\x13\n" +
-	"\x0fCELL_TYPE_POUCH\x10\x02B<Z:github.com/tousart/factory_analyst/pkg/api/sensors;sensorsb\x06proto3"
+	"\x0fCELL_TYPE_POUCH\x10\x02*\xc3\x02\n" +
+	"\rParameterCode\x12\x1e\n" +
+	"\x1aPARAMETER_CODE_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aPARAMETER_CODE_DIAMETER_MM\x10\x01\x12\x1c\n" +
+	"\x18PARAMETER_CODE_HEIGHT_MM\x10\x02\x12\x1c\n" +
+	"\x18PARAMETER_CODE_LENGTH_MM\x10\x03\x12\x1b\n" +
+	"\x17PARAMETER_CODE_WIDTH_MM\x10\x04\x12\x1f\n" +
+	"\x1bPARAMETER_CODE_THICKNESS_MM\x10\x05\x12\x19\n" +
+	"\x15PARAMETER_CODE_MASS_G\x10\x06\x12%\n" +
+	"!PARAMETER_CODE_CELL_TEMPERATURE_C\x10\a\x12\x18\n" +
+	"\x14PARAMETER_CODE_OCV_V\x10\b\x12\x1c\n" +
+	"\x18PARAMETER_CODE_ACIR_MOHM\x10\tB<Z:github.com/tousart/factory_analyst/pkg/api/sensors;sensorsb\x06proto3"
 
 var (
 	file_sensors_cell_data_proto_rawDescOnce sync.Once
@@ -472,27 +346,25 @@ func file_sensors_cell_data_proto_rawDescGZIP() []byte {
 	return file_sensors_cell_data_proto_rawDescData
 }
 
-var file_sensors_cell_data_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_sensors_cell_data_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_sensors_cell_data_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_sensors_cell_data_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_sensors_cell_data_proto_goTypes = []any{
 	(CellType)(0),                 // 0: sensors.CellType
-	(*CellData)(nil),              // 1: sensors.CellData
-	(*Dimensions)(nil),            // 2: sensors.Dimensions
-	(*Temperature)(nil),           // 3: sensors.Temperature
-	(*Electrical)(nil),            // 4: sensors.Electrical
-	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(ParameterCode)(0),            // 1: sensors.ParameterCode
+	(*CellData)(nil),              // 2: sensors.CellData
+	(*Measurement)(nil),           // 3: sensors.Measurement
+	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
 }
 var file_sensors_cell_data_proto_depIdxs = []int32{
 	0, // 0: sensors.CellData.type:type_name -> sensors.CellType
-	5, // 1: sensors.CellData.send_time:type_name -> google.protobuf.Timestamp
-	2, // 2: sensors.CellData.dimensions:type_name -> sensors.Dimensions
-	3, // 3: sensors.CellData.temperature:type_name -> sensors.Temperature
-	4, // 4: sensors.CellData.electrical:type_name -> sensors.Electrical
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	4, // 1: sensors.CellData.send_time:type_name -> google.protobuf.Timestamp
+	3, // 2: sensors.CellData.measurements:type_name -> sensors.Measurement
+	1, // 3: sensors.Measurement.code:type_name -> sensors.ParameterCode
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_sensors_cell_data_proto_init() }
@@ -500,21 +372,13 @@ func file_sensors_cell_data_proto_init() {
 	if File_sensors_cell_data_proto != nil {
 		return
 	}
-	file_sensors_cell_data_proto_msgTypes[0].OneofWrappers = []any{
-		(*CellData_Dimensions)(nil),
-		(*CellData_Temperature)(nil),
-		(*CellData_Electrical)(nil),
-	}
-	file_sensors_cell_data_proto_msgTypes[1].OneofWrappers = []any{}
-	file_sensors_cell_data_proto_msgTypes[2].OneofWrappers = []any{}
-	file_sensors_cell_data_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sensors_cell_data_proto_rawDesc), len(file_sensors_cell_data_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   4,
+			NumEnums:      2,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

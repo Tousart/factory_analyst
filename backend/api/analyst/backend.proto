@@ -5,12 +5,17 @@ package analyst;
 option go_package = "github.com/tousart/factory_analyst/pkg/api/analyst;analyst";
 
 import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
 import "analyst/messages.proto";
 
+// Analyst — API аналитики: приём данных ячеек и выдача результатов мониторинга.
 service Analyst {
-  rpc GetUsersByIDs(GetUsersByIDsRequest) returns (GetUsersByIDsResponse) {
+  // AddCellV1 принимает фрагмент данных ячейки: проверяет показатели по допускам,
+  // сохраняет их в карточку ячейки и пересчитывает статус, если он ещё не окончательный.
+  rpc AddCellV1(AddCellV1Request) returns (google.protobuf.Empty) {
     option (google.api.http) = {
-      get: "/users/{id}"
+      post: "/v1/analyst/cell/add"
+      body: "*"
     };
   }
 }

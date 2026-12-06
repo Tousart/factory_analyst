@@ -4,10 +4,9 @@ package analyst;
 
 option go_package = "github.com/tousart/factory_analyst/pkg/api/analyst;analyst";
 
-message GetUsersByIDsRequest {
-  string id = 1;
-}
+import "sensors/cell_data.proto";
 
-message GetUsersByIDsResponse {
-  string message = 1;
+message AddCellV1Request {
+  // Фрагмент данных ячейки.
+  sensors.CellData cell_data = 1;
 }

@@ -83,20 +83,18 @@ Kafka используется только на входе. Решение о �
 
 ### Контракт топика данных датчиков
 
-Описан в `backend/api/sensors/cell_data.proto` (пакет `sensors`, сгенерированный код в `backend/pkg/api/sensors/`). Это внешний контракт Kafka, а не gRPC-API сервиса, поэтому он лежит отдельно от `api/analyst`.
+Весь контракт, вместе с перечислениями, описан в одном файле `backend/api/sensors/cell_data.proto` (пакет `sensors`, сгенерированный код в `backend/pkg/api/sensors/`). Это внешний контракт Kafka, а не gRPC-API сервиса, поэтому он лежит отдельно от `api/analyst`. Перечисление `sensors.ParameterCode` общее: его использует и API `admin` (код показателя в допусках).
 
-Одно сообщение `CellData` несёт показатели одной группы, то есть от одного датчика или станции, по одной ячейке:
+Одно сообщение `CellData` несёт часть показателей одной ячейки (например, от одной станции):
 
-- метаданные: `cell_id`, `batch_id`, `model` (модель ячейки, ключ справочника допусков), `type` (форм-фактор: цилиндрическая / pouch), `send_time`;
-- `oneof payload` — группа показателей:
-  - `Dimensions` — габариты и масса: диаметр и высота для цилиндрических ячеек, длина, ширина и толщина для pouch, масса для всех;
-  - `Temperature` — температура ячейки при измерении;
-  - `Electrical` — напряжение разомкнутой цепи (OCV) и внутреннее сопротивление (ACIR, 1 кГц).
+- метаданные: `cell_id`, `batch_id`, `model_id` (ID модели ячейки из нашего справочника, ключ допусков), `type` (форм-фактор: цилиндрическая / pouch), `send_time`;
+- `measurements` — плоский список `Measurement { ParameterCode code; double value; }`. Группа показателя в сообщении не передаётся: она берётся из справочника (`parameters.param_group`).
 
 Соглашения:
 
-- Все показатели объявлены как `optional`: отсутствующее значение должно отличаться от нуля. Проверять наличие через `Has…`/указатель, а не сравнением с нулём.
-- Номера полей `oneof` начинаются с 10, чтобы оставить запас под новые метаданные. Новая группа показателей — новая ветка `oneof`.
+- Показатель, которого нет в списке, не получен. Отсутствие показателя не то же самое, что ноль.
+- Код показателя `PARAMETER_CODE_UNSPECIFIED`, повтор одного кода в сообщении и пустой список — некорректное сообщение (`MESSAGE_REJECTED`).
+- Новый показатель — значение в `ParameterCode` и строка в справочнике `parameters`. Соответствие значения перечисления и `parameters.code` описано в [docs/DATA.md](docs/DATA.md).
 - Ключ сообщения Kafka — `cell_id` (договорённость с продюсером, не поле proto). Порядок гарантирован в пределах ячейки. Фрагменты одной партии могут обрабатывать разные экземпляры сервиса, поэтому состояние партии хранится в PostgreSQL, а не в памяти. Гонки по ячейке закрываются блокировкой карточки в транзакции.
 
 ### Схема БД
@@ -107,8 +105,8 @@ Kafka используется только на входе. Решение о �
 
 Справочники (ведёт инженер-технолог, сервис читает через кэш):
 
-- `cell_models` — модели ячеек: `name` (естественный ключ, приходит в поле `model` сообщения), `form_factor`.
-- `parameters` — каталог контролируемых показателей: `code` (совпадает с именем поля в proto: `diameter_mm`, `ocv_v`…), `name`, `unit`, `param_group` (ветка `oneof`).
+- `cell_models` — модели ячеек: `id` (приходит в поле `model_id` сообщения), `name` (уникальное название, например «INR21700-50»), `form_factor`.
+- `parameters` — каталог контролируемых показателей: `code` (`diameter_mm`, `ocv_v`…; соответствие значениям `sensors.ParameterCode` — в DATA.md), `name`, `unit`, `param_group` (группа для отчётов и интерфейса).
 - `model_parameters` — допуски модели: `min_value`, `max_value` (`NULL` — границы нет), `is_required` (нужен для статуса `STANDARD`). Если показателя нет у модели, он не контролируется.
 - `alert_rules` — правила алертов: `event_type`, `description`, `threshold_count`, `window_seconds`, `default_level`, `escalate_after_seconds` (`NULL` — без эскалации).
 
@@ -122,21 +120,24 @@ Kafka используется только на входе. Решение о �
 Соглашения:
 
 - Все показатели качества — числа (`double precision`). Нечисловое приводится к числу при приёме: даты — к возрасту в днях, флаги — к 0/1. Допуск всегда задаётся числовыми границами.
-- Во внешних контрактах (Kafka, API) — естественные ключи (`model`, код показателя), суррогатные `id` из БД наружу не отдаются.
+- Владелец справочников (модели, показатели, допуски) — `factory_analyst`. Их `id` — публичные идентификаторы: внешние системы ссылаются на них в контрактах (Kafka, API) и получают их через API `admin`, а не хранят у себя вручную. Поэтому `id` справочников стабильны: их не пересоздают и не переиспользуют, а SQL-скрипты заполнения справочников задают `id` явно.
 - Допуск действует для показателей, полученных после его изменения: `in_tolerance` уже сохранённых измерений не пересчитывается.
 
 Контракт API пока не описан, это следующий шаг.
 
 ## Текущее состояние кода
 
-Проект на раннем этапе. Готовы каркас gRPC + grpc-gateway, схема БД (миграции), подключение к PostgreSQL (pgx) и кэш справочников с ручкой `Admin.Reload`. Kafka, обработка сообщений, статус ячейки и джоба алертов пока не реализованы. `GetUsersByIDs` — демонстрационная ручка-заглушка.
+Проект на раннем этапе. Готовы каркас gRPC + grpc-gateway, схема БД (миграции), подключение к PostgreSQL (pgx) и кэш справочников с ручкой `Admin.Reload`. Kafka, обработка сообщений, статус ячейки и джоба алертов пока не реализованы. Ручка `Admin.GetTolerancesV1` (`GET /v1/admin/tolerances/get`, допуски по ID моделей) реализована. У `Analyst.AddCellV1` (`POST /v1/analyst/cell/add`, приём фрагмента ячейки) описан только контракт.
 
 ### Кэш справочников и API `admin`
 
-Модели ячеек, показатели и допуски (`cell_models`, `parameters`, `model_parameters`) хранятся в БД, а сервис держит их копию в памяти: `internal/repository/admin/local.Cache`. Чтение из БД — `internal/repository/admin/postgres.Repository`. Источник истины — БД, кэш только для чтения при обработке сообщений.
+Модели ячеек и их допуски (`cell_models`, `model_parameters`) хранятся в БД, а сервис держит их копию в памяти: `internal/repository/admin/local.Cache`. Чтение из БД — `internal/repository/admin/postgres.Repository`. Источник истины — БД, кэш только для чтения.
 
+- Кэш хранит данные в том виде, в каком их отдают: `model_id → []Tolerance`, у допуска код показателя, а не `parameter_id` (код подставляется JOIN-ом с `parameters` при загрузке). `Cache.Tolerances(modelIDs)` отдаёт допуски по списку моделей, пустой список — все модели.
 - Кэш заполняется при старте (`app.NewApp` вызывает `Reload`). Если справочники не загрузились, сервис не стартует.
-- `Admin.Reload` (`POST /admin/reload`) перечитывает справочники одной read-only транзакцией и подменяет мапы целиком под `RWMutex`. Если чтение из БД не удалось, кэш остаётся прежним.
+- `Admin.Reload` (`POST /admin/reload`) перечитывает справочники одной read-only транзакцией и подменяет мапы целиком под `RWMutex`. Если чтение из БД не удалось или в справочнике есть код показателя без пары в `sensors.ParameterCode`, кэш остаётся прежним.
+- Соответствие `parameters.code` и `sensors.ParameterCode` — явная мапа `pbParameterCodes` в `internal/service/admin/parameter_code.go`. Новый показатель: значение в enum, строка в мапе, строка в `parameters`.
+- `Admin.GetTolerancesV1` (`GET /v1/admin/tolerances/get`) отдаёт допуски моделей из кэша.
 - Ручки `admin` для изменения справочников (добавить модель, показатель, допуск) после записи в БД должны вызывать `Reload`.
 - Кэш локален для экземпляра сервиса: при нескольких экземплярах `Reload` нужно вызвать на каждом.
 
@@ -147,9 +148,9 @@ cmd/factory_analyst/main.go   — точка входа: загрузка кон
 app/app.go                    — DI: connections → repository → service → transport
 config/                       — config.yaml + .env, окружения local | stg | prod
 api/analyst/*.proto           — gRPC-контракты аналитики с HTTP-аннотациями (google.api.http)
-api/admin/admin.proto         — API справочников (admin)
-api/sensors/cell_data.proto   — контракт сообщения топика данных датчиков (Kafka)
-pkg/api/                      — сгенерированный код (не править руками, `make proto`)
+api/admin/*.proto             — API справочников (admin)
+api/sensors/cell_data.proto   — контракт сообщения топика данных датчиков (Kafka) вместе с перечислениями
+pkg/api/                      — сгенерированный код (не править руками, `make generate`)
 pkg/server/                   — gRPC-сервер + grpc-gateway, graceful shutdown
 pkg/postgres/                 — подключение к PostgreSQL (пул pgx + ping)
 migrations/                   — SQL-миграции БД (NNNN_name.up.sql / .down.sql, формат golang-migrate)
@@ -158,19 +159,19 @@ internal/service/{analyst,admin}/     — бизнес-логика
 internal/repository/analyst/          — доступ к данным аналитики
 internal/repository/admin/postgres/   — справочники в PostgreSQL
 internal/repository/admin/local/      — справочники в памяти (кэш)
-internal/repository/models/           — модели хранилища
+internal/models/                      — доменные модели (общие для сервисов и репозиториев)
 ```
 
 ### Слои и соглашения
 
 - Порядок зависимостей: transport → service → repository. Интерфейс объявляет тот слой, который его использует: интерфейс сервиса — в пакете транспорта, интерфейсы репозиториев — в пакете сервиса (рядом с конструктором или в `interfaces.go`).
-- Между транспортом и сервисом передаются pb-структуры из `pkg/api`, между сервисом и репозиторием — модели из `internal/repository/models` (с тегами `db`, enum-ы БД — именованные строковые типы с константами).
+- Между транспортом и сервисом передаются pb-структуры из `pkg/api`, между сервисом и репозиторием — доменные модели из `internal/models`. Это модели уровня сервиса, вынесенные в отдельный пакет, чтобы ими пользовались несколько сервисов. Пакет ни от чего не зависит (ни от pgx, ни от proto); его импортируют и сервисы, и репозитории. Теги `db` в моделях допустимы, enum-ы БД — именованные строковые типы с константами. Отдельная структура строки внутри репозитория заводится, только если её форма расходится с доменной.
 - Подключения к внешним системам открываются только в `app.initConnections` и хранятся в `app.Connections`; остальные `init*` берут их оттуда.
 - Один метод — один файл: ручки в `internal/transport/<api>/` (`reload.go`), методы сервиса и репозитория так же (`service/admin/reload.go`, `repository/admin/postgres/load_reference.go`).
 - Новый транспорт реализует `server.Service` (`Register` + `RegisterGateway`) и добавляется в `App.Transports` в `app/app.go`.
 - Тесты лежат рядом с кодом (`*_test.go`, табличные тесты). Новые тесты пишутся, только когда о них просят.
 - Комментарии и сообщения пишутся на русском.
-- REST API не пишется отдельно: он строится из proto через grpc-gateway. Новая ручка — это rpc в proto нужного API (`api/analyst/backend.proto`, `api/admin/admin.proto`) с `option (google.api.http)`, затем `make proto`.
+- REST API не пишется отдельно: он строится из proto через grpc-gateway. Новая ручка — это rpc в proto нужного API (`api/analyst/backend.proto`, `api/admin/backend.proto`) с `option (google.api.http)`, затем `make generate`.
 
 ## Команды
 
@@ -180,7 +181,7 @@ make build        # собрать бинарник backend/main
 make run          # собрать и запустить из backend/ (нужен CONFIG_PATH относительно backend/, например CONFIG_PATH=config/config.yaml)
 make test         # тесты (go test ./... в backend/)
 make proto-deps   # один раз поставить protoc-плагины в backend/bin и googleapis в backend/vendor.protogen
-make proto        # перегенерировать backend/pkg/api из backend/api/*.proto
+make generate     # перегенерировать backend/pkg/api из backend/api/*.proto
 ```
 
 ## Конфигурация

@@ -13,7 +13,7 @@ PROTOC_GEN_GRPC_GATEWAY_VERSION := v2.31.0
 GOOGLEAPIS_COMMIT := b29d17037e889281b718bfffdeea534aed00d36f
 GOOGLEAPIS_URL := https://raw.githubusercontent.com/googleapis/googleapis/$(GOOGLEAPIS_COMMIT)
 
-.PHONY: check build run test proto proto-deps
+.PHONY: check build run test generate proto-deps
 
 check:
 	cd $(BACKEND) && go build -o /dev/null ./cmd/factory_analyst/main.go
@@ -35,7 +35,7 @@ proto-deps:
 	curl -sSfL -o $(VENDOR_PROTO)/google/api/annotations.proto $(GOOGLEAPIS_URL)/google/api/annotations.proto
 	curl -sSfL -o $(VENDOR_PROTO)/google/api/http.proto $(GOOGLEAPIS_URL)/google/api/http.proto
 
-proto:
+generate:
 	cd $(BACKEND) && rm -rf $(PROTO_OUT) && mkdir -p $(PROTO_OUT)
 	cd $(BACKEND) && PATH=$(LOCAL_BIN):$$PATH protoc -I $(PROTO_SRC) -I $(VENDOR_PROTO) \
 		--go_out=$(PROTO_OUT) --go_opt=paths=source_relative \

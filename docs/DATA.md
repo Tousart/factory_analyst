@@ -2,7 +2,7 @@
 
 Все перечисления проекта: что означает каждое значение и где оно используется.
 
-Перечисления БД создаются в `backend/migrations/0001_create_enums.up.sql`. В Go они описываются в `backend/internal/repository/models` как именованные строковые типы с константами; Go-тип заводится, когда появляется модель, которая его использует.
+Перечисления БД создаются в `backend/migrations/0001_create_enums.up.sql`. В Go они описываются в `backend/internal/models` как именованные строковые типы с константами; Go-тип заводится, когда появляется модель, которая его использует.
 
 ## `form_factor` — форма ячейки
 
@@ -19,13 +19,31 @@
 
 БД: `parameters.param_group`. Go: `models.ParameterGroup`.
 
-| Значение | Go-константа | Сообщение Kafka | Смысл |
-|---|---|---|---|
-| `DIMENSIONS` | `ParameterGroupDimensions` | `Dimensions` | габариты и масса |
-| `TEMPERATURE` | `ParameterGroupTemperature` | `Temperature` | температура ячейки при измерении |
-| `ELECTRICAL` | `ParameterGroupElectrical` | `Electrical` | напряжение разомкнутой цепи и внутреннее сопротивление |
+| Значение | Go-константа | Смысл |
+|---|---|---|
+| `DIMENSIONS` | `ParameterGroupDimensions` | габариты и масса |
+| `TEMPERATURE` | `ParameterGroupTemperature` | температура ячейки при измерении |
+| `ELECTRICAL` | `ParameterGroupElectrical` | напряжение разомкнутой цепи и внутреннее сопротивление |
 
-Группа совпадает с веткой `oneof` в сообщении `CellData`: показатель приходит в сообщении своей группы.
+Группа — атрибут показателя в справочнике, в сообщении Kafka она не передаётся. Нужна для отчётов и интерфейса. Какие коды к какой группе относятся — в таблице `ParameterCode` ниже.
+
+## `ParameterCode` — код показателя
+
+Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), используется в сообщении Kafka и в API `admin`. БД: `parameters.code` (текст, не enum).
+
+| Значение в proto | `parameters.code` | Группа | Смысл |
+|---|---|---|---|
+| `PARAMETER_CODE_DIAMETER_MM` | `diameter_mm` | `DIMENSIONS` | диаметр, мм (цилиндрическая) |
+| `PARAMETER_CODE_HEIGHT_MM` | `height_mm` | `DIMENSIONS` | высота, мм (цилиндрическая) |
+| `PARAMETER_CODE_LENGTH_MM` | `length_mm` | `DIMENSIONS` | длина, мм (pouch) |
+| `PARAMETER_CODE_WIDTH_MM` | `width_mm` | `DIMENSIONS` | ширина, мм (pouch) |
+| `PARAMETER_CODE_THICKNESS_MM` | `thickness_mm` | `DIMENSIONS` | толщина, мм (pouch) |
+| `PARAMETER_CODE_MASS_G` | `mass_g` | `DIMENSIONS` | масса, г |
+| `PARAMETER_CODE_CELL_TEMPERATURE_C` | `cell_temperature_c` | `TEMPERATURE` | температура ячейки при измерении, °C |
+| `PARAMETER_CODE_OCV_V` | `ocv_v` | `ELECTRICAL` | напряжение разомкнутой цепи, В |
+| `PARAMETER_CODE_ACIR_MOHM` | `acir_mohm` | `ELECTRICAL` | внутреннее сопротивление на 1 кГц, мОм |
+
+`PARAMETER_CODE_UNSPECIFIED` (0) — значение по умолчанию в proto3, сообщение с ним некорректно.
 
 ## `cell_status` — статус ячейки
 

@@ -35,4 +35,5 @@ func (t *Transport) RegisterGateway(ctx context.Context, mux *runtime.ServeMux, 
 
 type AdminService interface {
 	Reload(ctx context.Context) error
+	GetTolerancesV1(ctx context.Context, req *pb.GetTolerancesV1Request) (*pb.GetTolerancesV1Response, error)
 }

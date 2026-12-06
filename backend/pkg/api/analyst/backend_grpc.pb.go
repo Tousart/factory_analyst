@@ -11,6 +11,7 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -19,14 +20,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Analyst_GetUsersByIDs_FullMethodName = "/analyst.Analyst/GetUsersByIDs"
+	Analyst_AddCellV1_FullMethodName = "/analyst.Analyst/AddCellV1"
 )
 
 // AnalystClient is the client API for Analyst service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// Analyst — API аналитики: приём данных ячеек и выдача результатов мониторинга.
 type AnalystClient interface {
-	GetUsersByIDs(ctx context.Context, in *GetUsersByIDsRequest, opts ...grpc.CallOption) (*GetUsersByIDsResponse, error)
+	// AddCellV1 принимает фрагмент данных ячейки: проверяет показатели по допускам,
+	// сохраняет их в карточку ячейки и пересчитывает статус, если он ещё не окончательный.
+	AddCellV1(ctx context.Context, in *AddCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type analystClient struct {
@@ -37,10 +42,10 @@ func NewAnalystClient(cc grpc.ClientConnInterface) AnalystClient {
 	return &analystClient{cc}
 }
 
-func (c *analystClient) GetUsersByIDs(ctx context.Context, in *GetUsersByIDsRequest, opts ...grpc.CallOption) (*GetUsersByIDsResponse, error) {
+func (c *analystClient) AddCellV1(ctx context.Context, in *AddCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetUsersByIDsResponse)
-	err := c.cc.Invoke(ctx, Analyst_GetUsersByIDs_FullMethodName, in, out, cOpts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Analyst_AddCellV1_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -50,8 +55,12 @@ func (c *analystClient) GetUsersByIDs(ctx context.Context, in *GetUsersByIDsRequ
 // AnalystServer is the server API for Analyst service.
 // All implementations must embed UnimplementedAnalystServer
 // for forward compatibility.
+//
+// Analyst — API аналитики: приём данных ячеек и выдача результатов мониторинга.
 type AnalystServer interface {
-	GetUsersByIDs(context.Context, *GetUsersByIDsRequest) (*GetUsersByIDsResponse, error)
+	// AddCellV1 принимает фрагмент данных ячейки: проверяет показатели по допускам,
+	// сохраняет их в карточку ячейки и пересчитывает статус, если он ещё не окончательный.
+	AddCellV1(context.Context, *AddCellV1Request) (*emptypb.Empty, error)
 	mustEmbedUnimplementedAnalystServer()
 }
 
@@ -62,8 +71,8 @@ type AnalystServer interface {
 // pointer dereference when methods are called.
 type UnimplementedAnalystServer struct{}
 
-func (UnimplementedAnalystServer) GetUsersByIDs(context.Context, *GetUsersByIDsRequest) (*GetUsersByIDsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetUsersByIDs not implemented")
+func (UnimplementedAnalystServer) AddCellV1(context.Context, *AddCellV1Request) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method AddCellV1 not implemented")
 }
 func (UnimplementedAnalystServer) mustEmbedUnimplementedAnalystServer() {}
 func (UnimplementedAnalystServer) testEmbeddedByValue()                 {}
@@ -86,20 +95,20 @@ func RegisterAnalystServer(s grpc.ServiceRegistrar, srv AnalystServer) {
 	s.RegisterService(&Analyst_ServiceDesc, srv)
 }
 
-func _Analyst_GetUsersByIDs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetUsersByIDsRequest)
+func _Analyst_AddCellV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AddCellV1Request)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AnalystServer).GetUsersByIDs(ctx, in)
+		return srv.(AnalystServer).AddCellV1(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Analyst_GetUsersByIDs_FullMethodName,
+		FullMethod: Analyst_AddCellV1_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AnalystServer).GetUsersByIDs(ctx, req.(*GetUsersByIDsRequest))
+		return srv.(AnalystServer).AddCellV1(ctx, req.(*AddCellV1Request))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -112,8 +121,8 @@ var Analyst_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*AnalystServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "GetUsersByIDs",
-			Handler:    _Analyst_GetUsersByIDs_Handler,
+			MethodName: "AddCellV1",
+			Handler:    _Analyst_AddCellV1_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

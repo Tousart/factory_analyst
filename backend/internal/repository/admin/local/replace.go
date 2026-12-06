@@ -1,32 +1,21 @@
 package local
 
-import "github.com/tousart/factory_analyst/internal/repository/models"
+import "github.com/tousart/factory_analyst/internal/models"
 
 // Replace перезаписывает кэш новым снимком справочников.
-// Мапы строятся без блокировки, под мьютексом только подменяются,
-// поэтому читатели почти не ждут.
 func (c *Cache) Replace(ref models.Reference) {
-	modelsByName := make(map[string]models.CellModel, len(ref.Models))
+	modelsByID := make(map[int64]models.CellModel, len(ref.Models))
 	for _, m := range ref.Models {
-		modelsByName[m.Name] = m
+		modelsByID[m.ID] = m
 	}
 
-	paramsByCode := make(map[string]models.Parameter, len(ref.Parameters))
-	for _, p := range ref.Parameters {
-		paramsByCode[p.Code] = p
-	}
-
-	tolerances := make(map[int64]map[int64]models.Tolerance)
+	tolerances := make(map[int64][]models.Tolerance, len(ref.Models))
 	for _, t := range ref.Tolerances {
-		if tolerances[t.ModelID] == nil {
-			tolerances[t.ModelID] = map[int64]models.Tolerance{}
-		}
-		tolerances[t.ModelID][t.ParameterID] = t
+		tolerances[t.ModelID] = append(tolerances[t.ModelID], t)
 	}
 
 	c.mu.Lock()
-	c.modelsByName = modelsByName
-	c.paramsByCode = paramsByCode
+	c.modelsByID = modelsByID
 	c.tolerances = tolerances
 	c.mu.Unlock()
 }

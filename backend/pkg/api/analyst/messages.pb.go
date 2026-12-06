@@ -7,6 +7,7 @@
 package analyst
 
 import (
+	sensors "github.com/tousart/factory_analyst/pkg/api/sensors"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -21,27 +22,28 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type GetUsersByIDsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+type AddCellV1Request struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Фрагмент данных ячейки.
+	CellData      *sensors.CellData `protobuf:"bytes,1,opt,name=cell_data,json=cellData,proto3" json:"cell_data,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetUsersByIDsRequest) Reset() {
-	*x = GetUsersByIDsRequest{}
+func (x *AddCellV1Request) Reset() {
+	*x = AddCellV1Request{}
 	mi := &file_analyst_messages_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetUsersByIDsRequest) String() string {
+func (x *AddCellV1Request) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetUsersByIDsRequest) ProtoMessage() {}
+func (*AddCellV1Request) ProtoMessage() {}
 
-func (x *GetUsersByIDsRequest) ProtoReflect() protoreflect.Message {
+func (x *AddCellV1Request) ProtoReflect() protoreflect.Message {
 	mi := &file_analyst_messages_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -53,71 +55,25 @@ func (x *GetUsersByIDsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetUsersByIDsRequest.ProtoReflect.Descriptor instead.
-func (*GetUsersByIDsRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use AddCellV1Request.ProtoReflect.Descriptor instead.
+func (*AddCellV1Request) Descriptor() ([]byte, []int) {
 	return file_analyst_messages_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *GetUsersByIDsRequest) GetId() string {
+func (x *AddCellV1Request) GetCellData() *sensors.CellData {
 	if x != nil {
-		return x.Id
+		return x.CellData
 	}
-	return ""
-}
-
-type GetUsersByIDsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetUsersByIDsResponse) Reset() {
-	*x = GetUsersByIDsResponse{}
-	mi := &file_analyst_messages_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetUsersByIDsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetUsersByIDsResponse) ProtoMessage() {}
-
-func (x *GetUsersByIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_analyst_messages_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetUsersByIDsResponse.ProtoReflect.Descriptor instead.
-func (*GetUsersByIDsResponse) Descriptor() ([]byte, []int) {
-	return file_analyst_messages_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *GetUsersByIDsResponse) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
+	return nil
 }
 
 var File_analyst_messages_proto protoreflect.FileDescriptor
 
 const file_analyst_messages_proto_rawDesc = "" +
 	"\n" +
-	"\x16analyst/messages.proto\x12\aanalyst\"&\n" +
-	"\x14GetUsersByIDsRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"1\n" +
-	"\x15GetUsersByIDsResponse\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessageB<Z:github.com/tousart/factory_analyst/pkg/api/analyst;analystb\x06proto3"
+	"\x16analyst/messages.proto\x12\aanalyst\x1a\x17sensors/cell_data.proto\"B\n" +
+	"\x10AddCellV1Request\x12.\n" +
+	"\tcell_data\x18\x01 \x01(\v2\x11.sensors.CellDataR\bcellDataB<Z:github.com/tousart/factory_analyst/pkg/api/analyst;analystb\x06proto3"
 
 var (
 	file_analyst_messages_proto_rawDescOnce sync.Once
@@ -131,17 +87,18 @@ func file_analyst_messages_proto_rawDescGZIP() []byte {
 	return file_analyst_messages_proto_rawDescData
 }
 
-var file_analyst_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_analyst_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_analyst_messages_proto_goTypes = []any{
-	(*GetUsersByIDsRequest)(nil),  // 0: analyst.GetUsersByIDsRequest
-	(*GetUsersByIDsResponse)(nil), // 1: analyst.GetUsersByIDsResponse
+	(*AddCellV1Request)(nil), // 0: analyst.AddCellV1Request
+	(*sensors.CellData)(nil), // 1: sensors.CellData
 }
 var file_analyst_messages_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: analyst.AddCellV1Request.cell_data:type_name -> sensors.CellData
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_analyst_messages_proto_init() }
@@ -155,7 +112,7 @@ func file_analyst_messages_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_analyst_messages_proto_rawDesc), len(file_analyst_messages_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   1,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

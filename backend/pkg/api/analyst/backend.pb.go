@@ -10,6 +10,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	reflect "reflect"
 	unsafe "unsafe"
 )
@@ -25,17 +26,17 @@ var File_analyst_backend_proto protoreflect.FileDescriptor
 
 const file_analyst_backend_proto_rawDesc = "" +
 	"\n" +
-	"\x15analyst/backend.proto\x12\aanalyst\x1a\x1cgoogle/api/annotations.proto\x1a\x16analyst/messages.proto2n\n" +
-	"\aAnalyst\x12c\n" +
-	"\rGetUsersByIDs\x12\x1d.analyst.GetUsersByIDsRequest\x1a\x1e.analyst.GetUsersByIDsResponse\"\x13\x82\xd3\xe4\x93\x02\r\x12\v/users/{id}B<Z:github.com/tousart/factory_analyst/pkg/api/analyst;analystb\x06proto3"
+	"\x15analyst/backend.proto\x12\aanalyst\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x16analyst/messages.proto2j\n" +
+	"\aAnalyst\x12_\n" +
+	"\tAddCellV1\x12\x19.analyst.AddCellV1Request\x1a\x16.google.protobuf.Empty\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/analyst/cell/addB<Z:github.com/tousart/factory_analyst/pkg/api/analyst;analystb\x06proto3"
 
 var file_analyst_backend_proto_goTypes = []any{
-	(*GetUsersByIDsRequest)(nil),  // 0: analyst.GetUsersByIDsRequest
-	(*GetUsersByIDsResponse)(nil), // 1: analyst.GetUsersByIDsResponse
+	(*AddCellV1Request)(nil), // 0: analyst.AddCellV1Request
+	(*emptypb.Empty)(nil),    // 1: google.protobuf.Empty
 }
 var file_analyst_backend_proto_depIdxs = []int32{
-	0, // 0: analyst.Analyst.GetUsersByIDs:input_type -> analyst.GetUsersByIDsRequest
-	1, // 1: analyst.Analyst.GetUsersByIDs:output_type -> analyst.GetUsersByIDsResponse
+	0, // 0: analyst.Analyst.AddCellV1:input_type -> analyst.AddCellV1Request
+	1, // 1: analyst.Analyst.AddCellV1:output_type -> google.protobuf.Empty
 	1, // [1:2] is the sub-list for method output_type
 	0, // [0:1] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name

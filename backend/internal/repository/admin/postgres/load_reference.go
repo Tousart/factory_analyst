@@ -5,11 +5,11 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/tousart/factory_analyst/internal/repository/models"
+	"github.com/tousart/factory_analyst/internal/models"
 )
 
-// LoadReference читает все справочники одной транзакцией,
-// чтобы модели, показатели и допуски были согласованы между собой.
+// LoadReference читает модели и допуски одной транзакцией,
+// чтобы они были согласованы между собой.
 func (r *Repository) LoadReference(ctx context.Context) (models.Reference, error) {
 	var ref models.Reference
 
@@ -20,11 +20,6 @@ func (r *Repository) LoadReference(ctx context.Context) (models.Reference, error
 		var err error
 
 		ref.Models, err = loadModels(ctx, tx)
-		if err != nil {
-			return err
-		}
-
-		ref.Parameters, err = loadParameters(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -53,24 +48,11 @@ func loadModels(ctx context.Context, tx pgx.Tx) ([]models.CellModel, error) {
 	return res, nil
 }
 
-func loadParameters(ctx context.Context, tx pgx.Tx) ([]models.Parameter, error) {
-	rows, err := tx.Query(ctx, `SELECT id, code, name, unit, param_group::text AS param_group FROM parameters`)
-	if err != nil {
-		return nil, fmt.Errorf("select parameters: %w", err)
-	}
-
-	res, err := pgx.CollectRows(rows, pgx.RowToStructByName[models.Parameter])
-	if err != nil {
-		return nil, fmt.Errorf("scan parameters: %w", err)
-	}
-
-	return res, nil
-}
-
 func loadTolerances(ctx context.Context, tx pgx.Tx) ([]models.Tolerance, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT model_id, parameter_id, min_value, max_value, is_required
-		FROM model_parameters`)
+		SELECT mp.model_id, p.code, mp.min_value, mp.max_value, mp.is_required
+		FROM model_parameters mp
+		JOIN parameters p ON p.id = mp.parameter_id`)
 	if err != nil {
 		return nil, fmt.Errorf("select model_parameters: %w", err)
 	}

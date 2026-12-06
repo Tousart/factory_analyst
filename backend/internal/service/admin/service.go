@@ -3,7 +3,7 @@ package admin
 import (
 	"context"
 
-	"github.com/tousart/factory_analyst/internal/repository/models"
+	"github.com/tousart/factory_analyst/internal/models"
 )
 
 type Service struct {
@@ -27,4 +27,5 @@ type AdminRepository interface {
 
 type ReferenceCache interface {
 	Replace(ref models.Reference)
+	Tolerances(modelIDs []int64) map[int64][]models.Tolerance
 }
