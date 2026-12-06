@@ -32,3 +32,6 @@ func (t *Transport) Register(s grpc.ServiceRegistrar) {
 func (t *Transport) RegisterGateway(ctx context.Context, mux *runtime.ServeMux, conn *grpc.ClientConn) error {
 	return pb.RegisterAnalystHandler(ctx, mux, conn)
 }
+
+type AnalystService interface {
+}
