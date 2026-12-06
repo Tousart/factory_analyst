@@ -131,12 +131,12 @@ Kafka используется только на входе. Решение о �
 
 ### Кэш справочников и API `admin`
 
-Модели ячеек и их допуски (`cell_models`, `model_parameters`) хранятся в БД, а сервис держит их копию в памяти: `internal/repository/admin/local.Cache`. Чтение из БД — `internal/repository/admin/postgres.Repository`. Источник истины — БД, кэш только для чтения.
+Модели ячеек и их допуски (`cell_models`, `model_parameters`) хранятся в БД, а сервис держит их копию в памяти. Чтение из БД — `internal/repository/admin/postgres.Repository`, кэш — `internal/repository/admin/cache.Cache`. Сервис `admin` видит их через два интерфейса, `AdminRepository` и `AdminCache`, и сам заполняет кэш в `Reload`. Источник истины — БД, кэш только для чтения.
 
 - Кэш хранит данные в том виде, в каком их отдают: `model_id → []Tolerance`, у допуска код показателя, а не `parameter_id` (код подставляется JOIN-ом с `parameters` при загрузке). `Cache.Tolerances(modelIDs)` отдаёт допуски по списку моделей, пустой список — все модели.
 - Кэш заполняется при старте (`app.NewApp` вызывает `Reload`). Если справочники не загрузились, сервис не стартует.
-- `Admin.Reload` (`POST /admin/reload`) перечитывает справочники одной read-only транзакцией и подменяет мапы целиком под `RWMutex`. Если чтение из БД не удалось или в справочнике есть код показателя без пары в `sensors.ParameterCode`, кэш остаётся прежним.
-- Соответствие `parameters.code` и `sensors.ParameterCode` — явная мапа `pbParameterCodes` в `internal/service/admin/parameter_code.go`. Новый показатель: значение в enum, строка в мапе, строка в `parameters`.
+- `Admin.Reload` (`POST /admin/reload`) перечитывает справочники одной read-only транзакцией и подменяет мапы целиком под `RWMutex`. Если чтение из БД не удалось, кэш остаётся прежним.
+- Соответствие `parameters.code` и `sensors.ParameterCode` — явная мапа `ParameterCodeModelToProto` в `internal/constants/parameter_codes`. Новый показатель: значение в enum, строка в мапе, строка в `parameters`.
 - `Admin.GetTolerancesV1` (`GET /v1/admin/tolerances/get`) отдаёт допуски моделей из кэша.
 - Ручки `admin` для изменения справочников (добавить модель, показатель, допуск) после записи в БД должны вызывать `Reload`.
 - Кэш локален для экземпляра сервиса: при нескольких экземплярах `Reload` нужно вызвать на каждом.
@@ -152,13 +152,13 @@ api/admin/*.proto             — API справочников (admin)
 api/sensors/cell_data.proto   — контракт сообщения топика данных датчиков (Kafka) вместе с перечислениями
 pkg/api/                      — сгенерированный код (не править руками, `make generate`)
 pkg/server/                   — gRPC-сервер + grpc-gateway, graceful shutdown
-pkg/postgres/                 — подключение к PostgreSQL (пул pgx + ping)
+pkg/postgres/                 — подключение к PostgreSQL (пул pgx + ping), TxManager и Conn для транзакций
 migrations/                   — SQL-миграции БД (NNNN_name.up.sql / .down.sql, формат golang-migrate)
 internal/transport/{analyst,admin}/   — реализация gRPC-хендлеров
 internal/service/{analyst,admin}/     — бизнес-логика
 internal/repository/analyst/          — доступ к данным аналитики
 internal/repository/admin/postgres/   — справочники в PostgreSQL
-internal/repository/admin/local/      — справочники в памяти (кэш)
+internal/repository/admin/cache/      — справочники в памяти (кэш)
 internal/models/                      — доменные модели (общие для сервисов и репозиториев)
 ```
 
@@ -167,6 +167,7 @@ internal/models/                      — доменные модели (общ�
 - Порядок зависимостей: transport → service → repository. Интерфейс объявляет тот слой, который его использует: интерфейс сервиса — в пакете транспорта, интерфейсы репозиториев — в пакете сервиса (рядом с конструктором или в `interfaces.go`).
 - Между транспортом и сервисом передаются pb-структуры из `pkg/api`, между сервисом и репозиторием — доменные модели из `internal/models`. Это модели уровня сервиса, вынесенные в отдельный пакет, чтобы ими пользовались несколько сервисов. Пакет ни от чего не зависит (ни от pgx, ни от proto); его импортируют и сервисы, и репозитории. Теги `db` в моделях допустимы, enum-ы БД — именованные строковые типы с константами. Отдельная структура строки внутри репозитория заводится, только если её форма расходится с доменной.
 - Подключения к внешним системам открываются только в `app.initConnections` и хранятся в `app.Connections`; остальные `init*` берут их оттуда.
+- Транзакции. Если бизнес-операция состоит из нескольких вызовов репозиториев и между ними есть логика, транзакцией управляет сервис: `TxManager.Do(ctx, func(ctx) error)` (интерфейс в пакете сервиса, реализация — `pkg/postgres.TxManager`). Транзакция передаётся через `ctx`, вложенный `Do` присоединяется к внешней. Репозитории выполняют запросы только через `postgres.Conn(ctx, r.pool)`: он вернёт транзакцию из контекста или пул. Прямой `r.pool.Exec/Query` пройдёт мимо транзакции. Если транзакция — деталь одного метода репозитория (согласованное чтение в `LoadReference`), она остаётся внутри него.
 - Один метод — один файл: ручки в `internal/transport/<api>/` (`reload.go`), методы сервиса и репозитория так же (`service/admin/reload.go`, `repository/admin/postgres/load_reference.go`).
 - Новый транспорт реализует `server.Service` (`Register` + `RegisterGateway`) и добавляется в `App.Transports` в `app/app.go`.
 - Тесты лежат рядом с кодом (`*_test.go`, табличные тесты). Новые тесты пишутся, только когда о них просят.

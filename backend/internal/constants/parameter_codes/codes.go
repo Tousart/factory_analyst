@@ -1,13 +1,12 @@
-package admin
+package parameter_codes
 
 import (
 	"github.com/tousart/factory_analyst/internal/models"
 	"github.com/tousart/factory_analyst/pkg/api/sensors"
 )
 
-// pbParameterCodes - соответствие кода показателя из справочника коду в контракте.
-// Новый показатель добавляется сюда вместе со значением в sensors.ParameterCode.
-var pbParameterCodes = map[models.ParameterCode]sensors.ParameterCode{
+// ParameterCodeModelToProto - модель кода параметра по коду из прото.
+var ParameterCodeModelToProto = map[models.ParameterCode]sensors.ParameterCode{
 	models.ParameterCodeDiameterMm:      sensors.ParameterCode_PARAMETER_CODE_DIAMETER_MM,
 	models.ParameterCodeHeightMm:        sensors.ParameterCode_PARAMETER_CODE_HEIGHT_MM,
 	models.ParameterCodeLengthMm:        sensors.ParameterCode_PARAMETER_CODE_LENGTH_MM,

@@ -1,4 +1,4 @@
-package local
+package cache
 
 import "github.com/tousart/factory_analyst/internal/models"
 

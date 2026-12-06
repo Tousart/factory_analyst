@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tousart/factory_analyst/config"
-	radminlocal "github.com/tousart/factory_analyst/internal/repository/admin/local"
+	radmincache "github.com/tousart/factory_analyst/internal/repository/admin/cache"
 	radminpg "github.com/tousart/factory_analyst/internal/repository/admin/postgres"
 	ranalyst "github.com/tousart/factory_analyst/internal/repository/analyst"
 	sadmin "github.com/tousart/factory_analyst/internal/service/admin"
@@ -27,7 +27,9 @@ type repository struct {
 	analystRepo *ranalyst.Repository
 	adminRepo   *radminpg.Repository
 	// adminCache справочники в памяти.
-	adminCache *radminlocal.Cache
+	adminCache *radmincache.Cache
+	// txManager транзакции PostgreSQL на несколько вызовов репозиториев.
+	txManager *postgres.TxManager
 }
 
 type App struct {
@@ -98,7 +100,7 @@ func (app *App) initTransport() {
 
 func (app *App) initService() {
 	app.service = service{
-		analystSrv: sanalyst.NewService(app.repository.analystRepo),
+		analystSrv: sanalyst.NewService(app.repository.analystRepo, app.repository.txManager),
 		adminSrv:   sadmin.NewService(app.repository.adminRepo, app.repository.adminCache),
 	}
 }
@@ -107,6 +109,7 @@ func (app *App) initRepository() {
 	app.repository = repository{
 		analystRepo: ranalyst.NewRepository(),
 		adminRepo:   radminpg.NewRepository(app.connections.Postgres),
-		adminCache:  radminlocal.NewCache(),
+		adminCache:  radmincache.NewCache(),
+		txManager:   postgres.NewTxManager(app.connections.Postgres),
 	}
 }

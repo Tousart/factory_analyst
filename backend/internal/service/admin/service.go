@@ -7,25 +7,28 @@ import (
 )
 
 type Service struct {
-	adminRepo AdminRepository
-	cache     ReferenceCache
+	adminRepo  AdminRepository
+	adminCache AdminCache
 }
 
 func NewService(
 	adminRepo AdminRepository,
-	cache ReferenceCache,
+	adminCache AdminCache,
 ) *Service {
 	return &Service{
-		adminRepo: adminRepo,
-		cache:     cache,
+		adminRepo:  adminRepo,
+		adminCache: adminCache,
 	}
 }
 
 type AdminRepository interface {
+	// LoadReference читает справочники из БД.
 	LoadReference(ctx context.Context) (models.Reference, error)
 }
 
-type ReferenceCache interface {
+type AdminCache interface {
+	// Replace перезаписывает кэш справочников.
 	Replace(ref models.Reference)
+	// Tolerances возвращает допуски моделей: model_id → допуски.
 	Tolerances(modelIDs []int64) map[int64][]models.Tolerance
 }

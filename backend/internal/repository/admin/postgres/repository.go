@@ -4,6 +4,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// Repository - справочники в PostgreSQL.
 type Repository struct {
 	pool *pgxpool.Pool
 }

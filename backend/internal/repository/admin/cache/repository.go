@@ -1,4 +1,4 @@
-package local
+package cache
 
 import (
 	"sync"
@@ -11,8 +11,9 @@ import (
 type Cache struct {
 	mu sync.RWMutex
 
+	// modelsByID - модели ячеек по model_id.
 	modelsByID map[int64]models.CellModel
-	// tolerances: model_id → допуски модели.
+	// tolerances - допуски моделей по model_id.
 	tolerances map[int64][]models.Tolerance
 }
 
