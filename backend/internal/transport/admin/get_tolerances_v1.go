@@ -14,7 +14,7 @@ func (t *Transport) GetTolerancesV1(ctx context.Context, req *pb.GetTolerancesV1
 	resp, err := t.adminSrv.GetTolerancesV1(ctx, req)
 	if err != nil {
 		log.Printf("failed to call GetTolerancesV1: %v", err)
-		return nil, status.Errorf(codes.Internal, "не удалось получить допуски: %v", err)
+		return nil, status.Errorf(codes.Internal, "failed to get tolerances: %v", err)
 	}
 
 	return resp, nil

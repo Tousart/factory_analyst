@@ -31,10 +31,9 @@ func (s *Service) GetTolerancesV1(_ context.Context, req *pb.GetTolerancesV1Requ
 
 		for _, t := range tolerances {
 			model.Tolerances = append(model.Tolerances, &pb.GetTolerancesV1Response_Model_Tolerance{
-				Code:       parameter_codes.ParameterCodeModelToProto[t.Code],
-				MinValue:   t.Min,
-				MaxValue:   t.Max,
-				IsRequired: t.IsRequired,
+				Code:     parameter_codes.ParameterCodeModelToProto[t.Code],
+				MinValue: t.Min,
+				MaxValue: t.Max,
 			})
 		}
 

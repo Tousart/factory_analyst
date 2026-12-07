@@ -9,7 +9,7 @@ import (
 	"github.com/tousart/factory_analyst/config"
 	radmincache "github.com/tousart/factory_analyst/internal/repository/admin/cache"
 	radminpg "github.com/tousart/factory_analyst/internal/repository/admin/postgres"
-	ranalyst "github.com/tousart/factory_analyst/internal/repository/analyst"
+	ranalystpg "github.com/tousart/factory_analyst/internal/repository/analyst/postgres"
 	sadmin "github.com/tousart/factory_analyst/internal/service/admin"
 	sanalyst "github.com/tousart/factory_analyst/internal/service/analyst"
 	tadmin "github.com/tousart/factory_analyst/internal/transport/admin"
@@ -24,7 +24,7 @@ type service struct {
 }
 
 type repository struct {
-	analystRepo *ranalyst.Repository
+	analystRepo *ranalystpg.Repository
 	adminRepo   *radminpg.Repository
 	// adminCache справочники в памяти.
 	adminCache *radmincache.Cache
@@ -99,15 +99,17 @@ func (app *App) initTransport() {
 }
 
 func (app *App) initService() {
+	adminSrv := sadmin.NewService(app.repository.adminRepo, app.repository.adminCache)
+
 	app.service = service{
-		analystSrv: sanalyst.NewService(app.repository.analystRepo, app.repository.txManager),
-		adminSrv:   sadmin.NewService(app.repository.adminRepo, app.repository.adminCache),
+		analystSrv: sanalyst.NewService(app.repository.analystRepo, adminSrv, app.repository.txManager),
+		adminSrv:   adminSrv,
 	}
 }
 
 func (app *App) initRepository() {
 	app.repository = repository{
-		analystRepo: ranalyst.NewRepository(),
+		analystRepo: ranalystpg.NewRepository(app.connections.Postgres),
 		adminRepo:   radminpg.NewRepository(app.connections.Postgres),
 		adminCache:  radmincache.NewCache(),
 		txManager:   postgres.NewTxManager(app.connections.Postgres),

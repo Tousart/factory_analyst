@@ -50,16 +50,16 @@ func loadModels(ctx context.Context, tx pgx.Tx) ([]models.CellModel, error) {
 
 func loadTolerances(ctx context.Context, tx pgx.Tx) ([]models.Tolerance, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT mp.model_id, p.code, mp.min_value, mp.max_value, mp.is_required
-		FROM model_parameters mp
-		JOIN parameters p ON p.id = mp.parameter_id`)
+		SELECT t.model_id, p.code, t.min_value, t.max_value
+		FROM tolerances t
+		JOIN parameters p ON p.id = t.parameter_id`)
 	if err != nil {
-		return nil, fmt.Errorf("select model_parameters: %w", err)
+		return nil, fmt.Errorf("select tolerances: %w", err)
 	}
 
 	res, err := pgx.CollectRows(rows, pgx.RowToStructByName[models.Tolerance])
 	if err != nil {
-		return nil, fmt.Errorf("scan model_parameters: %w", err)
+		return nil, fmt.Errorf("scan tolerances: %w", err)
 	}
 
 	return res, nil

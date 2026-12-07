@@ -173,9 +173,7 @@ type GetTolerancesV1Response_Model_Tolerance struct {
 	// Максимальное значение допуска. Не задано - границы нет.
 	MaxValue *float64 `protobuf:"fixed64,2,opt,name=max_value,json=maxValue,proto3,oneof" json:"max_value,omitempty"`
 	// Минимальное значение допуска. Не задано - границы нет.
-	MinValue *float64 `protobuf:"fixed64,3,opt,name=min_value,json=minValue,proto3,oneof" json:"min_value,omitempty"`
-	// Нужен ли параметр для статуса STANDARD.
-	IsRequired    bool `protobuf:"varint,4,opt,name=is_required,json=isRequired,proto3" json:"is_required,omitempty"`
+	MinValue      *float64 `protobuf:"fixed64,3,opt,name=min_value,json=minValue,proto3,oneof" json:"min_value,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -231,37 +229,28 @@ func (x *GetTolerancesV1Response_Model_Tolerance) GetMinValue() float64 {
 	return 0
 }
 
-func (x *GetTolerancesV1Response_Model_Tolerance) GetIsRequired() bool {
-	if x != nil {
-		return x.IsRequired
-	}
-	return false
-}
-
 var File_admin_messages_proto protoreflect.FileDescriptor
 
 const file_admin_messages_proto_rawDesc = "" +
 	"\n" +
 	"\x14admin/messages.proto\x12\x05admin\x1a\x17sensors/cell_data.proto\"5\n" +
 	"\x16GetTolerancesV1Request\x12\x1b\n" +
-	"\tmodel_ids\x18\x01 \x03(\x03R\bmodelIds\"\xfc\x02\n" +
+	"\tmodel_ids\x18\x01 \x03(\x03R\bmodelIds\"\xee\x02\n" +
 	"\x17GetTolerancesV1Response\x12<\n" +
-	"\x06models\x18\x01 \x03(\v2$.admin.GetTolerancesV1Response.ModelR\x06models\x1a\xa2\x02\n" +
+	"\x06models\x18\x01 \x03(\v2$.admin.GetTolerancesV1Response.ModelR\x06models\x1a\x94\x02\n" +
 	"\x05Model\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12N\n" +
 	"\n" +
 	"tolerances\x18\x02 \x03(\v2..admin.GetTolerancesV1Response.Model.ToleranceR\n" +
-	"tolerances\x1a\xb8\x01\n" +
+	"tolerances\x1a\xaa\x01\n" +
 	"\tTolerance\x12*\n" +
 	"\x04code\x18\x01 \x01(\x0e2\x16.sensors.ParameterCodeR\x04code\x12 \n" +
 	"\tmax_value\x18\x02 \x01(\x01H\x00R\bmaxValue\x88\x01\x01\x12 \n" +
-	"\tmin_value\x18\x03 \x01(\x01H\x01R\bminValue\x88\x01\x01\x12\x1f\n" +
-	"\vis_required\x18\x04 \x01(\bR\n" +
-	"isRequiredB\f\n" +
+	"\tmin_value\x18\x03 \x01(\x01H\x01R\bminValue\x88\x01\x01B\f\n" +
 	"\n" +
 	"_max_valueB\f\n" +
 	"\n" +
-	"_min_valueB8Z6github.com/tousart/factory_analyst/pkg/api/admin;adminb\x06proto3"
+	"_min_valueJ\x04\b\x04\x10\x05R\vis_requiredB8Z6github.com/tousart/factory_analyst/pkg/api/admin;adminb\x06proto3"
 
 var (
 	file_admin_messages_proto_rawDescOnce sync.Once

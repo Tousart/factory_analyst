@@ -3,7 +3,7 @@ CREATE TABLE events (
     created_at timestamptz NOT NULL DEFAULT now(),
     level      event_level NOT NULL,
     event_type text        NOT NULL,
-    cell_id    text,
-    batch_id   text,
+    cell_id    bigint,
+    batch_id   bigint,
     message    text        NOT NULL
 );

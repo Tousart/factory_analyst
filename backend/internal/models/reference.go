@@ -17,11 +17,10 @@ const (
 
 // Parameter - конкретный параметр (длина, сопротивление и тд).
 type Parameter struct {
-	ID    int64          `db:"id"`
-	Code  ParameterCode  `db:"code"`
-	Name  string         `db:"name"`
-	Unit  string         `db:"unit"`
-	Group ParameterGroup `db:"param_group"`
+	ID   int64         `db:"id"`
+	Code ParameterCode `db:"code"`
+	Name string        `db:"name"`
+	Unit string        `db:"unit"`
 }
 
 // ParameterCode - код параметра из справочника.
@@ -39,22 +38,12 @@ const (
 	ParameterCodeAcirMohm        ParameterCode = "acir_mohm"
 )
 
-// ParameterGroup - группа параметров (габариты, электрические характеристики и тд).
-type ParameterGroup string
-
-const (
-	ParameterGroupDimensions  ParameterGroup = "DIMENSIONS"
-	ParameterGroupTemperature ParameterGroup = "TEMPERATURE"
-	ParameterGroupElectrical  ParameterGroup = "ELECTRICAL"
-)
-
 // Tolerance - допуск параметра для модели ячейки.
 type Tolerance struct {
-	ModelID    int64         `db:"model_id"`
-	Code       ParameterCode `db:"code"`
-	Min        *float64      `db:"min_value"`
-	Max        *float64      `db:"max_value"`
-	IsRequired bool          `db:"is_required"`
+	ModelID int64         `db:"model_id"`
+	Code    ParameterCode `db:"code"`
+	Min     *float64      `db:"min_value"`
+	Max     *float64      `db:"max_value"`
 }
 
 // Reference - снимок справочников, который загружается в кэш.

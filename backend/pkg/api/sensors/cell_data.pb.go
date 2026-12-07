@@ -161,10 +161,10 @@ func (ParameterCode) EnumDescriptor() ([]byte, []int) {
 type CellData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Идентификатор ячейки (считывается с маркировки).
-	CellId string `protobuf:"bytes,1,opt,name=cell_id,json=cellId,proto3" json:"cell_id,omitempty"`
-	// Идентификатор партии. Нужен для показателей партии.
-	BatchId string `protobuf:"bytes,2,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	// ID модели ячейки из справочника factory_analyst (API admin). По нему берутся допуски и обязательные показатели.
+	CellId int64 `protobuf:"varint,1,opt,name=cell_id,json=cellId,proto3" json:"cell_id,omitempty"`
+	// Идентификатор партии.
+	BatchId int64 `protobuf:"varint,2,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
+	// ID модели ячейки из справочника factory_analyst (API admin). По нему берутся допуски модели.
 	ModelId int64 `protobuf:"varint,3,opt,name=model_id,json=modelId,proto3" json:"model_id,omitempty"`
 	// Форм-фактор ячейки.
 	Type CellType `protobuf:"varint,4,opt,name=type,proto3,enum=sensors.CellType" json:"type,omitempty"`
@@ -206,18 +206,18 @@ func (*CellData) Descriptor() ([]byte, []int) {
 	return file_sensors_cell_data_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *CellData) GetCellId() string {
+func (x *CellData) GetCellId() int64 {
 	if x != nil {
 		return x.CellId
 	}
-	return ""
+	return 0
 }
 
-func (x *CellData) GetBatchId() string {
+func (x *CellData) GetBatchId() int64 {
 	if x != nil {
 		return x.BatchId
 	}
-	return ""
+	return 0
 }
 
 func (x *CellData) GetModelId() int64 {
@@ -309,8 +309,8 @@ const file_sensors_cell_data_proto_rawDesc = "" +
 	"\n" +
 	"\x17sensors/cell_data.proto\x12\asensors\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf3\x01\n" +
 	"\bCellData\x12\x17\n" +
-	"\acell_id\x18\x01 \x01(\tR\x06cellId\x12\x19\n" +
-	"\bbatch_id\x18\x02 \x01(\tR\abatchId\x12\x19\n" +
+	"\acell_id\x18\x01 \x01(\x03R\x06cellId\x12\x19\n" +
+	"\bbatch_id\x18\x02 \x01(\x03R\abatchId\x12\x19\n" +
 	"\bmodel_id\x18\x03 \x01(\x03R\amodelId\x12%\n" +
 	"\x04type\x18\x04 \x01(\x0e2\x11.sensors.CellTypeR\x04type\x127\n" +
 	"\tsend_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bsendTime\x128\n" +

@@ -7,6 +7,7 @@ import (
 	"google.golang.org/grpc"
 
 	pb "github.com/tousart/factory_analyst/pkg/api/analyst"
+	"github.com/tousart/factory_analyst/pkg/api/sensors"
 )
 
 type Transport struct {
@@ -34,4 +35,5 @@ func (t *Transport) RegisterGateway(ctx context.Context, mux *runtime.ServeMux, 
 }
 
 type AnalystService interface {
+	AddCellV1(ctx context.Context, data *sensors.CellData) error
 }

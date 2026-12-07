@@ -9,10 +9,10 @@ import "google/protobuf/timestamp.proto";
 // CellData — сообщение топика данных датчиков.
 message CellData {
   // Идентификатор ячейки (считывается с маркировки).
-  string cell_id = 1;
-  // Идентификатор партии. Нужен для показателей партии.
-  string batch_id = 2;
-  // ID модели ячейки из справочника factory_analyst (API admin). По нему берутся допуски и обязательные показатели.
+  int64 cell_id = 1;
+  // Идентификатор партии.
+  int64 batch_id = 2;
+  // ID модели ячейки из справочника factory_analyst (API admin). По нему берутся допуски модели.
   int64 model_id = 3;
   // Форм-фактор ячейки.
   CellType type = 4;
