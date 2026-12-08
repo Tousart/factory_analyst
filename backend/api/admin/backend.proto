@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package admin;
+
+option go_package = "github.com/tousart/factory_analyst/pkg/api/admin;admin";
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "admin/messages.proto";
+
+// Admin - API для ведения справочников: модели ячеек, показатели, допуски.
+service Admin {
+  // Reload перечитывает справочники из БД и перезаписывает кэш сервиса.
+  rpc Reload(google.protobuf.Empty) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/admin/reload"
+    };
+  }
+
+  // GetTolerances возвращает допуски для моделей по параметрам.
+  rpc GetTolerancesV1(GetTolerancesV1Request) returns (GetTolerancesV1Response) {
+    option (google.api.http) = {
+      get: "/v1/admin/tolerances/get"
+    };
+  }
+}

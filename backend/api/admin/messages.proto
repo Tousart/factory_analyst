@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package admin;
+
+option go_package = "github.com/tousart/factory_analyst/pkg/api/admin;admin";
+
+import "sensors/cell_data.proto";
+
+message GetTolerancesV1Request {
+  // ID моделей. Пусто - все модели.
+  repeated int64 model_ids = 1;
+}
+
+message GetTolerancesV1Response {
+  message Model {
+    message Tolerance {
+      reserved 4;
+      reserved "is_required";
+
+      // Код параметра.
+      sensors.ParameterCode code = 1;
+      // Максимальное значение допуска. Не задано - границы нет.
+      optional double max_value = 2;
+      // Минимальное значение допуска. Не задано - границы нет.
+      optional double min_value = 3;
+    }
+
+    // ID модели.
+    int64 id = 1;
+    // Допуски для каждого параметра.
+    repeated Tolerance tolerances = 2;
+  }
+
+  // Модели.
+  repeated Model models = 1;
+}

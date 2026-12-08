@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package sensors;
+
+option go_package = "github.com/tousart/factory_analyst/pkg/api/sensors;sensors";
+
+import "google/protobuf/timestamp.proto";
+
+// CellData — сообщение топика данных датчиков.
+message CellData {
+  // Идентификатор ячейки (считывается с маркировки).
+  int64 cell_id = 1;
+  // Идентификатор партии.
+  int64 batch_id = 2;
+  // ID модели ячейки из справочника factory_analyst (API admin). По нему берутся допуски модели.
+  int64 model_id = 3;
+  // Форм-фактор ячейки.
+  CellType type = 4;
+  // Время отправки.
+  google.protobuf.Timestamp send_time = 5;
+  // Показатели ячейки. Показатель, которого нет в списке, не получен.
+  repeated Measurement measurements = 6;
+}
+
+// Форм-фактор ячейки.
+enum CellType {
+  CELL_TYPE_UNSPECIFIED = 0;
+  // Цилиндрическая (18650, 21700).
+  CELL_TYPE_CYLINDRICAL = 1;
+  // Плоская (pouch).
+  CELL_TYPE_POUCH = 2;
+}
+
+// Показатель ячейки.
+message Measurement {
+  // Код показателя.
+  ParameterCode code = 1;
+  // Значение в единицах показателя из справочника parameters.
+  double value = 2;
+}
+
+// Код контролируемого показателя. Соответствует строке справочника parameters.
+enum ParameterCode {
+  PARAMETER_CODE_UNSPECIFIED = 0;
+
+  // Габариты и масса.
+  // Диаметр, мм. Цилиндрическая ячейка.
+  PARAMETER_CODE_DIAMETER_MM = 1;
+  // Высота, мм. Цилиндрическая ячейка.
+  PARAMETER_CODE_HEIGHT_MM = 2;
+  // Длина, мм. Плоская ячейка.
+  PARAMETER_CODE_LENGTH_MM = 3;
+  // Ширина, мм. Плоская ячейка.
+  PARAMETER_CODE_WIDTH_MM = 4;
+  // Толщина, мм. Плоская ячейка.
+  PARAMETER_CODE_THICKNESS_MM = 5;
+  // Масса, г. Все типы.
+  PARAMETER_CODE_MASS_G = 6;
+
+  // Температура.
+  // Температура ячейки в момент измерения, °C.
+  PARAMETER_CODE_CELL_TEMPERATURE_C = 7;
+
+  // Электрические параметры.
+  // Напряжение разомкнутой цепи, В.
+  PARAMETER_CODE_OCV_V = 8;
+  // Внутреннее сопротивление на переменном токе 1 кГц, мОм.
+  PARAMETER_CODE_ACIR_MOHM = 9;
+}

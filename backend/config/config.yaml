@@ -1,0 +1,11 @@
+# Конфиг для запуска на машине разработчика (make run).
+environment: "local" # пока поддерживается только local
+
+hosts:
+  factory_analyst:
+    local_host: "localhost:8080"
+    local_gateway_host: "localhost:8082"
+
+postgres:
+  # Локальная БД через unix-сокет, пользователь — текущий пользователь ОС.
+  local_dsn: "host=/var/run/postgresql dbname=factory_analyst"

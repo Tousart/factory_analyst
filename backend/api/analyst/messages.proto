@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package analyst;
+
+option go_package = "github.com/tousart/factory_analyst/pkg/api/analyst;analyst";
+
+import "sensors/cell_data.proto";
+
+message AddCellV1Request {
+  // Фрагмент данных ячейки.
+  sensors.CellData cell_data = 1;
+}
+
+message GetCellStatusV1Request {
+  // ID ячейки.
+  int64 cell_id = 1;
+}
+
+message GetCellStatusV1Response {
+  // Статус ячейки.
+  CellStatus status = 1;
+}
+
+// Статус ячейки.
+enum CellStatus {
+  CELL_STATUS_UNSPECIFIED = 0;
+  // «Недостаточно данных»: данные ещё копятся или так и не пришли. Ячейка идёт на повторный контроль.
+  CELL_STATUS_NOT_ENOUGH_DATA = 1;
+  // «Брак»: хотя бы один полученный показатель вне допуска.
+  CELL_STATUS_DEFECT = 2;
+  // «Стандарт»: получены все показатели, для которых у модели задан допуск, и все в допуске.
+  CELL_STATUS_STANDARD = 3;
+}
