@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/twmb/franz-go/pkg/kgo"
 
 	"github.com/tousart/factory_analyst/config"
 	radmincache "github.com/tousart/factory_analyst/internal/repository/admin/cache"
@@ -14,6 +15,8 @@ import (
 	sanalyst "github.com/tousart/factory_analyst/internal/service/analyst"
 	tadmin "github.com/tousart/factory_analyst/internal/transport/admin"
 	tanalyst "github.com/tousart/factory_analyst/internal/transport/analyst"
+	tconsumer "github.com/tousart/factory_analyst/internal/transport/consumer"
+	"github.com/tousart/factory_analyst/pkg/kafka"
 	"github.com/tousart/factory_analyst/pkg/postgres"
 	"github.com/tousart/factory_analyst/pkg/server"
 )
@@ -36,6 +39,9 @@ type App struct {
 	// Transports все gRPC-транспорты, регистрируемые на сервере.
 	Transports []server.Service
 
+	// Consumer консюмер топика данных датчиков.
+	Consumer *tconsumer.Consumer
+
 	// service все сервисные слои.
 	service service
 
@@ -49,6 +55,8 @@ type App struct {
 // Connections хранит подключения ко внешним системам, общие для всех слоёв.
 type Connections struct {
 	Postgres *pgxpool.Pool
+	// Kafka клиент, читающий топик данных датчиков.
+	Kafka *kgo.Client
 }
 
 // NewApp подключается к внешним системам, собирает слои и прогревает кэш справочников.
@@ -73,6 +81,9 @@ func NewApp(ctx context.Context, cfg *config.Config) (*App, error) {
 
 // Close закрывает все подключения приложения.
 func (app *App) Close() {
+	if app.connections.Kafka != nil {
+		app.connections.Kafka.Close()
+	}
 	if app.connections.Postgres != nil {
 		app.connections.Postgres.Close()
 	}
@@ -84,8 +95,15 @@ func (app *App) initConnections(ctx context.Context, cfg *config.Config) error {
 		return err
 	}
 
+	kafkaClient, err := kafka.NewConsumer(ctx, cfg.KafkaBrokers(), cfg.Kafka.CellDataTopic, cfg.Kafka.ConsumerGroup)
+	if err != nil {
+		pg.Close()
+		return err
+	}
+
 	app.connections = Connections{
 		Postgres: pg,
+		Kafka:    kafkaClient,
 	}
 
 	return nil
@@ -96,6 +114,8 @@ func (app *App) initTransport() {
 		tanalyst.NewTransport(app.service.analystSrv),
 		tadmin.NewTransport(app.service.adminSrv),
 	}
+
+	app.Consumer = tconsumer.NewConsumer(app.connections.Kafka, app.service.analystSrv)
 }
 
 func (app *App) initService() {

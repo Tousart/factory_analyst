@@ -129,7 +129,7 @@ Kafka используется только на входе. Решение о �
 
 ## Текущее состояние кода
 
-Проект на раннем этапе. Готовы каркас gRPC + grpc-gateway, схема БД (миграции), подключение к PostgreSQL (pgx) и кэш справочников с ручкой `Admin.Reload`. Kafka, обработка сообщений, статус ячейки и джоба алертов пока не реализованы. Ручка `Admin.GetTolerancesV1` (`GET /v1/admin/tolerances/get`, допуски по ID моделей) реализована. Реализована обработка фрагмента ячейки `Analyst.AddCellV1` (`POST /v1/analyst/cell/add`): сервисный метод `AddCellV1(ctx, *sensors.CellData)` — основная логика, его будет вызывать консюмер Kafka, а ручка нужна для отладки. Журнал событий в ней пока не пишется. Реализована ручка статуса для сортировщика `Analyst.GetCellStatusV1` (`GET /v1/analyst/cell/status/get?cell_id=…`): читает статус из `cells`, ничего не пересчитывает, для неизвестной ячейки отвечает `NOT_ENOUGH_DATA`; выдача статуса в журнал пока не пишется.
+Проект на раннем этапе. Готовы каркас gRPC + grpc-gateway, схема БД (миграции), подключение к PostgreSQL (pgx) и кэш справочников с ручкой `Admin.Reload`. Джоба алертов пока не реализована. Ручка `Admin.GetTolerancesV1` (`GET /v1/admin/tolerances/get`, допуски по ID моделей) реализована. Реализована обработка фрагмента ячейки `Analyst.AddCellV1` (`POST /v1/analyst/cell/add`): сервисный метод `AddCellV1(ctx, *sensors.CellData)` — основная логика, его будет вызывать консюмер Kafka, а ручка нужна для отладки. Журнал событий в ней пока не пишется. Консюмер Kafka (`internal/transport/consumer`, библиотека franz-go) читает топик `cell_data` в группе `factory_analyst`, декодирует `CellData` и вызывает `AddCellV1`. При любой ошибке (декодирование, некорректное сообщение, БД) она пишется в лог, а офсет всё равно коммитится: сообщение повторно не обрабатывается. Автокоммит выключен, офсеты коммитятся после обработки каждой пачки. Консюмер запускается в `main` рядом с сервером и останавливается по сигналу до закрытия подключений. Реализована ручка статуса для сортировщика `Analyst.GetCellStatusV1` (`GET /v1/analyst/cell/status/get?cell_id=…`): читает статус из `cells`, ничего не пересчитывает, для неизвестной ячейки отвечает `NOT_ENOUGH_DATA`; выдача статуса в журнал пока не пишется.
 
 ### Кэш справочников и API `admin`
 
@@ -143,7 +143,7 @@ Kafka используется только на входе. Решение о �
 - Ручки `admin` для изменения справочников (добавить модель, показатель, допуск) после записи в БД должны вызывать `Reload`.
 - Кэш локален для экземпляра сервиса: при нескольких экземплярах `Reload` нужно вызвать на каждом.
 
-Код сервиса лежит в `backend/` (там же `go.mod`), в корне репозитория остаются `Makefile`, `schemas/` (модели), `docs/` (документация) и этот файл. Пути ниже указаны относительно `backend/`.
+Код сервиса лежит в `backend/` (там же `go.mod`), в корне репозитория остаются `Makefile`, `schemas/` (модели), `docs/` (документация), `test_data/` (тестовые справочные данные для `make seed`) и этот файл. Пути ниже указаны относительно `backend/`.
 
 ```
 cmd/factory_analyst/main.go   — точка входа: загрузка конфига, запуск сервера
@@ -155,8 +155,10 @@ api/sensors/cell_data.proto   — контракт сообщения топик
 pkg/api/                      — сгенерированный код (не править руками, `make generate`)
 pkg/server/                   — gRPC-сервер + grpc-gateway, graceful shutdown
 pkg/postgres/                 — подключение к PostgreSQL (пул pgx + ping), TxManager и Conn для транзакций
+pkg/kafka/                    — клиент Kafka (franz-go) для чтения топика в группе консюмеров + ping
 migrations/                   — SQL-миграции БД (NNNN_name.up.sql / .down.sql, формат golang-migrate)
 internal/transport/{analyst,admin}/   — реализация gRPC-хендлеров
+internal/transport/consumer/          — консюмер топика данных датчиков (Kafka)
 internal/service/{analyst,admin}/     — бизнес-логика
 internal/repository/analyst/postgres/ — карточки ячеек и показатели в PostgreSQL
 internal/repository/admin/postgres/   — справочники в PostgreSQL
@@ -181,9 +183,10 @@ internal/models/                      — доменные модели (общ�
 ```bash
 make check        # проверить, что собирается
 make build        # собрать образы docker compose
-make run          # поднять через docker compose: PostgreSQL, миграции и analyst-service
+make run          # поднять через docker compose: PostgreSQL, миграции, Kafka (с созданием топика) и analyst-service
 make stop         # остановить и удалить контейнеры (образы и данные БД остаются)
 make clean        # удалить всё: контейнеры, образы проекта и тома с данными БД
+make seed         # заполнить справочники тестовыми данными из test_data/ и перечитать кэш (после make run)
 make test         # тесты (go test ./... в backend/)
 make proto-deps   # один раз поставить protoc-плагины в backend/bin и googleapis в backend/vendor.protogen
 make generate     # перегенерировать backend/pkg/api из backend/api/*.proto
@@ -192,12 +195,13 @@ make generate     # перегенерировать backend/pkg/api из backen
 ## Docker
 
 - `backend/Dockerfile` — образ `analyst-service`: сборка в `golang:1.27-alpine`, бинарник запускается в `alpine`. Сгенерированный `pkg/api` берётся из репозитория, protoc в сборке не нужен.
-- `docker-compose.yaml` в корне: `postgres` (`postgres:18-alpine`), `migrations` (golang-migrate, `backend/migrations`), `analyst-service` (порты 8080 и 8082). Сервисы ходят друг к другу по имени (`postgres:5432`). Переменные — `backend/config/docker.env`, каталог `backend/config` монтируется в `/app/config`. Данные БД — том `factory_analyst_db`; `docker compose down -v` их удаляет.
+- `docker-compose.yaml` в корне: `postgres` (`postgres:18-alpine`), `migrations` (golang-migrate, `backend/migrations`), `kafka` (`apache/kafka`, одна нода в режиме KRaft, без тома — данные не сохраняются), `kafka-init` (создаёт топик `cell_data` на 3 партиции и завершается; автосоздание топиков выключено), `analyst-service` (порты 8080 и 8082). Сервисы ходят друг к другу по имени (`postgres:5432`, `kafka:9092`); с хоста Kafka доступна на `localhost:9094`. Переменные — `backend/config/docker.env`, каталог `backend/config` монтируется в `/app/config`. Данные БД — том `factory_analyst_db`; `docker compose down -v` их удаляет.
 - При повышении версии Go в `go.mod` поднять тег образа в Dockerfile.
 
 ## Конфигурация
 
 - `CONFIG_PATH` указывает путь к YAML-конфигу. `.env` подгружается автоматически из рабочей директории (`backend/` при запуске через `go run`), если он есть.
 - Пока поддерживается только `environment: local`: адреса и строка подключения к БД берутся из YAML-конфига.
-- `config/config.yaml` — запуск на машине разработчика без Docker (`cd backend && go run ./cmd/factory_analyst`): gRPC `localhost:8080`, gateway `localhost:8082`, локальная БД `factory_analyst` через unix-сокет, пользователь ОС.
-- `config/config.docker.yaml` — запуск в Docker: слушает `0.0.0.0`, БД `postgres:5432` (логин и пароль те же, что в `config/docker.env`).
+- `config/config.yaml` — запуск на машине разработчика без Docker (`cd backend && go run ./cmd/factory_analyst`): gRPC `localhost:8080`, gateway `localhost:8082`, локальная БД `factory_analyst` через unix-сокет, пользователь ОС, Kafka из docker-compose на `localhost:9094`.
+- Секция `kafka`: `local_brokers`, `cell_data_topic`, `consumer_group`; все обязательны.
+- `config/config.docker.yaml` — запуск в Docker: слушает `0.0.0.0`, БД `postgres:5432`, Kafka `kafka:9092` (логин и пароль те же, что в `config/docker.env`).

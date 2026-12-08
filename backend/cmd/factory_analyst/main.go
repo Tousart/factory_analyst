@@ -3,6 +3,9 @@ package main
 import (
 	"context"
 	"log"
+	"os/signal"
+	"sync"
+	"syscall"
 
 	"github.com/tousart/factory_analyst/app"
 	"github.com/tousart/factory_analyst/config"
@@ -23,6 +26,15 @@ func main() {
 	}
 	defer a.Close()
 
+	// Консюмер останавливается по сигналу или когда сервер завершился с ошибкой.
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		a.Consumer.Run(ctx)
+	})
+
 	if err := server.NewServer(
 		cfg.Host(),
 		cfg.GatewayHost(),
@@ -30,4 +42,8 @@ func main() {
 	).Run(); err != nil {
 		log.Println("Error starting app: ", err)
 	}
+
+	// Дожидаемся консюмера до закрытия подключений (defer a.Close).
+	stop()
+	wg.Wait()
 }
