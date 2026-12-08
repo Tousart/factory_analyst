@@ -13,7 +13,7 @@ PROTOC_GEN_GRPC_GATEWAY_VERSION := v2.31.0
 GOOGLEAPIS_COMMIT := b29d17037e889281b718bfffdeea534aed00d36f
 GOOGLEAPIS_URL := https://raw.githubusercontent.com/googleapis/googleapis/$(GOOGLEAPIS_COMMIT)
 
-.PHONY: check build run stop clean seed test generate proto-deps
+.PHONY: check build run fakerun stop clean seed test generate proto-deps
 
 check:
 	cd $(BACKEND) && go build -o /dev/null ./cmd/factory_analyst/main.go
@@ -23,6 +23,12 @@ build:
 
 run:
 	docker compose up --build
+
+# Поднять стенд в фоне (дождавшись готовности контейнеров) и запустить тестовый продюсер
+# test_producer на переднем плане. После Ctrl+C стенд остаётся запущенным: make stop.
+fakerun:
+	docker compose up --build -d --wait
+	cd $(CURDIR)/test_producer && go run .
 
 # Остановить и удалить контейнеры. Образы и данные БД (том) остаются.
 stop:
