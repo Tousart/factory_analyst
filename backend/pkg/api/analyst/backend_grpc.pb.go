@@ -20,7 +20,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Analyst_AddCellV1_FullMethodName = "/analyst.Analyst/AddCellV1"
+	Analyst_AddCellV1_FullMethodName       = "/analyst.Analyst/AddCellV1"
+	Analyst_GetCellStatusV1_FullMethodName = "/analyst.Analyst/GetCellStatusV1"
 )
 
 // AnalystClient is the client API for Analyst service.
@@ -32,6 +33,9 @@ type AnalystClient interface {
 	// AddCellV1 принимает фрагмент данных ячейки: проверяет показатели по допускам,
 	// сохраняет их в карточку ячейки и пересчитывает статус, если он ещё не окончательный.
 	AddCellV1(ctx context.Context, in *AddCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// GetCellStatusV1 возвращает уже вычисленный статус ячейки для сервиса сортировки.
+	// Статус не пересчитывается. Если данных по ячейке нет - NOT_ENOUGH_DATA.
+	GetCellStatusV1(ctx context.Context, in *GetCellStatusV1Request, opts ...grpc.CallOption) (*GetCellStatusV1Response, error)
 }
 
 type analystClient struct {
@@ -52,6 +56,16 @@ func (c *analystClient) AddCellV1(ctx context.Context, in *AddCellV1Request, opt
 	return out, nil
 }
 
+func (c *analystClient) GetCellStatusV1(ctx context.Context, in *GetCellStatusV1Request, opts ...grpc.CallOption) (*GetCellStatusV1Response, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCellStatusV1Response)
+	err := c.cc.Invoke(ctx, Analyst_GetCellStatusV1_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AnalystServer is the server API for Analyst service.
 // All implementations must embed UnimplementedAnalystServer
 // for forward compatibility.
@@ -61,6 +75,9 @@ type AnalystServer interface {
 	// AddCellV1 принимает фрагмент данных ячейки: проверяет показатели по допускам,
 	// сохраняет их в карточку ячейки и пересчитывает статус, если он ещё не окончательный.
 	AddCellV1(context.Context, *AddCellV1Request) (*emptypb.Empty, error)
+	// GetCellStatusV1 возвращает уже вычисленный статус ячейки для сервиса сортировки.
+	// Статус не пересчитывается. Если данных по ячейке нет - NOT_ENOUGH_DATA.
+	GetCellStatusV1(context.Context, *GetCellStatusV1Request) (*GetCellStatusV1Response, error)
 	mustEmbedUnimplementedAnalystServer()
 }
 
@@ -73,6 +90,9 @@ type UnimplementedAnalystServer struct{}
 
 func (UnimplementedAnalystServer) AddCellV1(context.Context, *AddCellV1Request) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method AddCellV1 not implemented")
+}
+func (UnimplementedAnalystServer) GetCellStatusV1(context.Context, *GetCellStatusV1Request) (*GetCellStatusV1Response, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCellStatusV1 not implemented")
 }
 func (UnimplementedAnalystServer) mustEmbedUnimplementedAnalystServer() {}
 func (UnimplementedAnalystServer) testEmbeddedByValue()                 {}
@@ -113,6 +133,24 @@ func _Analyst_AddCellV1_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Analyst_GetCellStatusV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCellStatusV1Request)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalystServer).GetCellStatusV1(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Analyst_GetCellStatusV1_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalystServer).GetCellStatusV1(ctx, req.(*GetCellStatusV1Request))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Analyst_ServiceDesc is the grpc.ServiceDesc for Analyst service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -123,6 +161,10 @@ var Analyst_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "AddCellV1",
 			Handler:    _Analyst_AddCellV1_Handler,
+		},
+		{
+			MethodName: "GetCellStatusV1",
+			Handler:    _Analyst_GetCellStatusV1_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

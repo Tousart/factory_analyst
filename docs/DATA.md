@@ -35,7 +35,7 @@ Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), испо
 
 ## `cell_status` — статус ячейки
 
-БД: `cells.status`. Go: `models.CellStatus`.
+БД: `cells.status`. Go: `models.CellStatus`. Proto: `analyst.CellStatus` (`CELL_STATUS_<значение>`, `0` — `CELL_STATUS_UNSPECIFIED`), соответствие — мапа `CellStatusModelToProto` в `internal/constants/cell_statuses`.
 
 | Значение | Смысл |
 |---|---|

@@ -18,4 +18,12 @@ service Analyst {
       body: "*"
     };
   }
+
+  // GetCellStatusV1 возвращает уже вычисленный статус ячейки для сервиса сортировки.
+  // Статус не пересчитывается. Если данных по ячейке нет - NOT_ENOUGH_DATA.
+  rpc GetCellStatusV1(GetCellStatusV1Request) returns (GetCellStatusV1Response) {
+    option (google.api.http) = {
+      get: "/v1/analyst/cell/status/get"
+    };
+  }
 }

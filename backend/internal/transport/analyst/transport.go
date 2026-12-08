@@ -36,4 +36,5 @@ func (t *Transport) RegisterGateway(ctx context.Context, mux *runtime.ServeMux, 
 
 type AnalystService interface {
 	AddCellV1(ctx context.Context, data *sensors.CellData) error
+	GetCellStatusV1(ctx context.Context, req *pb.GetCellStatusV1Request) (*pb.GetCellStatusV1Response, error)
 }

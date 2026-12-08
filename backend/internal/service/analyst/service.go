@@ -32,6 +32,8 @@ type AnalystRepository interface {
 	UpsertMeasurements(ctx context.Context, cellID int64, measurements []models.Measurement) error
 	// GetMeasurementChecks возвращает все показатели ячейки: код и результат проверки по допуску.
 	GetMeasurementChecks(ctx context.Context, cellID int64) ([]models.MeasurementCheck, error)
+	// GetCellStatus возвращает статус ячейки. found = false, если карточки ячейки нет.
+	GetCellStatus(ctx context.Context, cellID int64) (status models.CellStatus, found bool, err error)
 }
 
 type AdminService interface {
