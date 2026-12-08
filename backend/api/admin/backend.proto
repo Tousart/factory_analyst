@@ -23,4 +23,12 @@ service Admin {
       get: "/v1/admin/tolerances/get"
     };
   }
+
+  // DeleteCellV1 удаляет карточку ячейки и все её показатели. Ручка для тестирования.
+  rpc DeleteCellV1(DeleteCellV1Request) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/admin/cell/delete"
+      body: "*"
+    };
+  }
 }

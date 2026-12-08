@@ -24,6 +24,8 @@ func NewService(
 type AdminRepository interface {
 	// LoadReference читает справочники из БД.
 	LoadReference(ctx context.Context) (models.Reference, error)
+	// DeleteCell удаляет карточку ячейки и её показатели.
+	DeleteCell(ctx context.Context, cellID int64) error
 }
 
 type AdminCache interface {
