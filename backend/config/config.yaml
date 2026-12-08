@@ -1,8 +1,5 @@
-# Окружения для prod и stg берутся из .env-файла, по ключам:
-# FACTORY_ANALYST_PROD_HOST и FACTORY_ANALYST_STG_HOST соответственно,
-# для grpc-gateway — FACTORY_ANALYST_PROD_GATEWAY_HOST и FACTORY_ANALYST_STG_GATEWAY_HOST,
-# для БД — FACTORY_ANALYST_PROD_POSTGRES_DSN и FACTORY_ANALYST_STG_POSTGRES_DSN.
-environment: "local" # local | stg | prod
+# Конфиг для запуска на машине разработчика (make run).
+environment: "local" # пока поддерживается только local
 
 hosts:
   factory_analyst:

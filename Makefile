@@ -13,16 +13,24 @@ PROTOC_GEN_GRPC_GATEWAY_VERSION := v2.31.0
 GOOGLEAPIS_COMMIT := b29d17037e889281b718bfffdeea534aed00d36f
 GOOGLEAPIS_URL := https://raw.githubusercontent.com/googleapis/googleapis/$(GOOGLEAPIS_COMMIT)
 
-.PHONY: check build run test generate proto-deps
+.PHONY: check build run stop clean test generate proto-deps
 
 check:
 	cd $(BACKEND) && go build -o /dev/null ./cmd/factory_analyst/main.go
 
 build:
-	cd $(BACKEND) && go build ./cmd/factory_analyst/main.go
+	docker compose build
 
-run: build
-	cd $(BACKEND) && ./main
+run:
+	docker compose up --build
+
+# Остановить и удалить контейнеры. Образы и данные БД (том) остаются.
+stop:
+	docker compose down
+
+# Удалить всё: контейнеры, все образы проекта (в том числе postgres и migrate) и тома с данными БД.
+clean:
+	docker compose down --rmi all --volumes --remove-orphans
 
 test:
 	cd $(BACKEND) && go test ./...

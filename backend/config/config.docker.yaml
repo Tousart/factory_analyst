@@ -1,0 +1,12 @@
+# Конфиг для запуска в Docker (docker-compose.yaml в корне репозитория).
+environment: "local" # пока поддерживается только local
+
+hosts:
+  factory_analyst:
+    # Внутри контейнера слушаем все интерфейсы, иначе порты не пробросить наружу.
+    local_host: "0.0.0.0:8080"
+    local_gateway_host: "0.0.0.0:8082"
+
+postgres:
+  # БД из docker-compose. Значения совпадают с config/docker.env.
+  local_dsn: "host=postgres port=5432 user=user password=password dbname=factory_analyst sslmode=disable"

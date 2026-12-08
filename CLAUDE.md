@@ -180,15 +180,24 @@ internal/models/                      — доменные модели (общ�
 
 ```bash
 make check        # проверить, что собирается
-make build        # собрать бинарник backend/main
-make run          # собрать и запустить из backend/ (нужен CONFIG_PATH относительно backend/, например CONFIG_PATH=config/config.yaml)
+make build        # собрать образы docker compose
+make run          # поднять через docker compose: PostgreSQL, миграции и analyst-service
+make stop         # остановить и удалить контейнеры (образы и данные БД остаются)
+make clean        # удалить всё: контейнеры, образы проекта и тома с данными БД
 make test         # тесты (go test ./... в backend/)
 make proto-deps   # один раз поставить protoc-плагины в backend/bin и googleapis в backend/vendor.protogen
 make generate     # перегенерировать backend/pkg/api из backend/api/*.proto
 ```
 
+## Docker
+
+- `backend/Dockerfile` — образ `analyst-service`: сборка в `golang:1.27-alpine`, бинарник запускается в `alpine`. Сгенерированный `pkg/api` берётся из репозитория, protoc в сборке не нужен.
+- `docker-compose.yaml` в корне: `postgres` (`postgres:18-alpine`), `migrations` (golang-migrate, `backend/migrations`), `analyst-service` (порты 8080 и 8082). Сервисы ходят друг к другу по имени (`postgres:5432`). Переменные — `backend/config/docker.env`, каталог `backend/config` монтируется в `/app/config`. Данные БД — том `factory_analyst_db`; `docker compose down -v` их удаляет.
+- При повышении версии Go в `go.mod` поднять тег образа в Dockerfile.
+
 ## Конфигурация
 
-- `CONFIG_PATH` указывает путь к YAML-конфигу. `.env` подгружается автоматически из рабочей директории (`backend/` при `make run`), если он есть.
-- `environment: local | stg | prod`. Для `local` адреса берутся из `config.yaml` (gRPC `localhost:8080`, gateway `localhost:8082`). Для `stg` и `prod` они задаются через env: `FACTORY_ANALYST_{STG,PROD}_HOST` и `FACTORY_ANALYST_{STG,PROD}_GATEWAY_HOST`.
-- PostgreSQL: для `local` строка подключения берётся из `postgres.local_dsn` (локальная БД `factory_analyst` через unix-сокет, пользователь ОС). Для `stg` и `prod` — из env `FACTORY_ANALYST_{STG,PROD}_POSTGRES_DSN`.
+- `CONFIG_PATH` указывает путь к YAML-конфигу. `.env` подгружается автоматически из рабочей директории (`backend/` при запуске через `go run`), если он есть.
+- Пока поддерживается только `environment: local`: адреса и строка подключения к БД берутся из YAML-конфига.
+- `config/config.yaml` — запуск на машине разработчика без Docker (`cd backend && go run ./cmd/factory_analyst`): gRPC `localhost:8080`, gateway `localhost:8082`, локальная БД `factory_analyst` через unix-сокет, пользователь ОС.
+- `config/config.docker.yaml` — запуск в Docker: слушает `0.0.0.0`, БД `postgres:5432` (логин и пароль те же, что в `config/docker.env`).

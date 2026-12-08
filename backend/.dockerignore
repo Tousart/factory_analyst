@@ -1,0 +1,11 @@
+# В контекст сборки попадает только то, что нужно для go build.
+*
+!go.mod
+!go.sum
+!cmd/
+!app/
+!config/
+!internal/
+!pkg/
+# Локальный конфиг и .env в образ не кладутся: в образе свой config.docker.yaml.
+config/config.yaml

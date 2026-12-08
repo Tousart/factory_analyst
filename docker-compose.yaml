@@ -1,0 +1,52 @@
+services:
+  analyst-service:
+    container_name: analyst-service
+    build:
+      context: ./backend
+      dockerfile: ./Dockerfile
+    ports:
+      - "8080:8080" # gRPC
+      - "8082:8082" # grpc-gateway (REST)
+    env_file:
+      - ./backend/config/docker.env
+    volumes:
+      - ./backend/config:/app/config
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: postgres
+    volumes:
+      - factory_analyst_db:/var/lib/postgresql
+    env_file:
+      - ./backend/config/docker.env
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  migrations:
+    image: migrate/migrate
+    container_name: migrations
+    volumes:
+      - ./backend/migrations:/migrations
+    env_file:
+      - ./backend/config/docker.env
+    entrypoint: ["sh", "-c"]
+    command: >
+      "migrate -path=/migrations/
+      -database=postgres://$${POSTGRES_USER}:$${POSTGRES_PASSWORD}@$${POSTGRES_HOST}:$${POSTGRES_PORT}/$${POSTGRES_DB}?sslmode=$${POSTGRES_SSLMODE}
+      up"
+    # down/force НОМЕР_МИГРАЦИИ
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+# локальная база данных
+volumes:
+  factory_analyst_db:
