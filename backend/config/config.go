@@ -14,6 +14,21 @@ type Config struct {
 	Environment Environment `yaml:"environment"`
 	Hosts       Hosts       `yaml:"hosts"`
 	Postgres    Postgres    `yaml:"postgres"`
+	Kafka       Kafka       `yaml:"kafka"`
+}
+
+// Kafka хранит адреса брокеров и параметры чтения топика данных датчиков.
+type Kafka struct {
+	LocalBrokers []string `yaml:"local_brokers"`
+	// CellDataTopic топик данных датчиков по ячейкам.
+	CellDataTopic string `yaml:"cell_data_topic"`
+	// ConsumerGroup группа консюмеров: экземпляры сервиса делят партиции топика между собой.
+	ConsumerGroup string `yaml:"consumer_group"`
+}
+
+// KafkaBrokers возвращает адреса брокеров Kafka.
+func (c *Config) KafkaBrokers() []string {
+	return c.Kafka.LocalBrokers
 }
 
 // Postgres хранит строку подключения к БД подсистемы.
@@ -94,6 +109,12 @@ func Load(path string) (*Config, error) {
 		return nil, fmt.Errorf("config %s: hosts.factory_analyst.local_gateway_host is empty", path)
 	case cfg.PostgresDSN() == "":
 		return nil, fmt.Errorf("config %s: postgres.local_dsn is empty", path)
+	case len(cfg.KafkaBrokers()) == 0:
+		return nil, fmt.Errorf("config %s: kafka.local_brokers is empty", path)
+	case cfg.Kafka.CellDataTopic == "":
+		return nil, fmt.Errorf("config %s: kafka.cell_data_topic is empty", path)
+	case cfg.Kafka.ConsumerGroup == "":
+		return nil, fmt.Errorf("config %s: kafka.consumer_group is empty", path)
 	}
 
 	return &cfg, nil

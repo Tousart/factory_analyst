@@ -22,6 +22,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	Admin_Reload_FullMethodName          = "/admin.Admin/Reload"
 	Admin_GetTolerancesV1_FullMethodName = "/admin.Admin/GetTolerancesV1"
+	Admin_DeleteCellV1_FullMethodName    = "/admin.Admin/DeleteCellV1"
 )
 
 // AdminClient is the client API for Admin service.
@@ -34,6 +35,8 @@ type AdminClient interface {
 	Reload(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// GetTolerances возвращает допуски для моделей по параметрам.
 	GetTolerancesV1(ctx context.Context, in *GetTolerancesV1Request, opts ...grpc.CallOption) (*GetTolerancesV1Response, error)
+	// DeleteCellV1 удаляет карточку ячейки и все её показатели. Ручка для тестирования.
+	DeleteCellV1(ctx context.Context, in *DeleteCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type adminClient struct {
@@ -64,6 +67,16 @@ func (c *adminClient) GetTolerancesV1(ctx context.Context, in *GetTolerancesV1Re
 	return out, nil
 }
 
+func (c *adminClient) DeleteCellV1(ctx context.Context, in *DeleteCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Admin_DeleteCellV1_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AdminServer is the server API for Admin service.
 // All implementations must embed UnimplementedAdminServer
 // for forward compatibility.
@@ -74,6 +87,8 @@ type AdminServer interface {
 	Reload(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
 	// GetTolerances возвращает допуски для моделей по параметрам.
 	GetTolerancesV1(context.Context, *GetTolerancesV1Request) (*GetTolerancesV1Response, error)
+	// DeleteCellV1 удаляет карточку ячейки и все её показатели. Ручка для тестирования.
+	DeleteCellV1(context.Context, *DeleteCellV1Request) (*emptypb.Empty, error)
 	mustEmbedUnimplementedAdminServer()
 }
 
@@ -89,6 +104,9 @@ func (UnimplementedAdminServer) Reload(context.Context, *emptypb.Empty) (*emptyp
 }
 func (UnimplementedAdminServer) GetTolerancesV1(context.Context, *GetTolerancesV1Request) (*GetTolerancesV1Response, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTolerancesV1 not implemented")
+}
+func (UnimplementedAdminServer) DeleteCellV1(context.Context, *DeleteCellV1Request) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteCellV1 not implemented")
 }
 func (UnimplementedAdminServer) mustEmbedUnimplementedAdminServer() {}
 func (UnimplementedAdminServer) testEmbeddedByValue()               {}
@@ -147,6 +165,24 @@ func _Admin_GetTolerancesV1_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Admin_DeleteCellV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteCellV1Request)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServer).DeleteCellV1(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Admin_DeleteCellV1_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServer).DeleteCellV1(ctx, req.(*DeleteCellV1Request))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Admin_ServiceDesc is the grpc.ServiceDesc for Admin service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -161,6 +197,10 @@ var Admin_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTolerancesV1",
 			Handler:    _Admin_GetTolerancesV1_Handler,
+		},
+		{
+			MethodName: "DeleteCellV1",
+			Handler:    _Admin_DeleteCellV1_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

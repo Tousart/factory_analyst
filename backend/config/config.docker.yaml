@@ -10,3 +10,9 @@ hosts:
 postgres:
   # БД из docker-compose. Значения совпадают с config/docker.env.
   local_dsn: "host=postgres port=5432 user=user password=password dbname=factory_analyst sslmode=disable"
+
+kafka:
+  # Kafka из docker-compose, внутренний listener.
+  local_brokers: ["kafka:9092"]
+  cell_data_topic: "cell_data"
+  consumer_group: "factory_analyst"

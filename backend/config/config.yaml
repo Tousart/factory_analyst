@@ -9,3 +9,9 @@ hosts:
 postgres:
   # Локальная БД через unix-сокет, пользователь — текущий пользователь ОС.
   local_dsn: "host=/var/run/postgresql dbname=factory_analyst"
+
+kafka:
+  # Kafka из docker-compose, внешний listener для хоста.
+  local_brokers: ["localhost:9094"]
+  cell_data_topic: "cell_data"
+  consumer_group: "factory_analyst"

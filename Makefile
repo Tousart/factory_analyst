@@ -13,7 +13,7 @@ PROTOC_GEN_GRPC_GATEWAY_VERSION := v2.31.0
 GOOGLEAPIS_COMMIT := b29d17037e889281b718bfffdeea534aed00d36f
 GOOGLEAPIS_URL := https://raw.githubusercontent.com/googleapis/googleapis/$(GOOGLEAPIS_COMMIT)
 
-.PHONY: check build run stop clean test generate proto-deps
+.PHONY: check build run fakerun stop clean seed test generate proto-deps
 
 check:
 	cd $(BACKEND) && go build -o /dev/null ./cmd/factory_analyst/main.go
@@ -24,6 +24,12 @@ build:
 run:
 	docker compose up --build
 
+# Поднять стенд в фоне (дождавшись готовности контейнеров) и запустить тестовый продюсер
+# test_producer на переднем плане. После Ctrl+C стенд остаётся запущенным: make stop.
+fakerun:
+	docker compose up --build -d --wait
+	cd $(CURDIR)/test_producer && go run .
+
 # Остановить и удалить контейнеры. Образы и данные БД (том) остаются.
 stop:
 	docker compose down
@@ -32,9 +38,13 @@ stop:
 clean:
 	docker compose down --rmi all --volumes --remove-orphans
 
-test:
-	cd $(BACKEND) && go test ./...
+# Заполнить справочники тестовыми данными из test_data (контейнеры должны быть запущены, `make run`)
+# и перечитать кэш справочников сервиса.
+seed:
+	docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U user -d factory_analyst < test_data/reference.sql > /dev/null
+	curl -sSf -X POST localhost:8082/admin/reload > /dev/null
 
+# Зависимости для grpc.
 proto-deps:
 	cd $(BACKEND) && GOBIN=$(LOCAL_BIN) go install google.golang.org/protobuf/cmd/protoc-gen-go@$(PROTOC_GEN_GO_VERSION)
 	cd $(BACKEND) && GOBIN=$(LOCAL_BIN) go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@$(PROTOC_GEN_GO_GRPC_VERSION)
@@ -43,6 +53,7 @@ proto-deps:
 	curl -sSfL -o $(VENDOR_PROTO)/google/api/annotations.proto $(GOOGLEAPIS_URL)/google/api/annotations.proto
 	curl -sSfL -o $(VENDOR_PROTO)/google/api/http.proto $(GOOGLEAPIS_URL)/google/api/http.proto
 
+# Сгенерировать прото файлы.
 generate:
 	cd $(BACKEND) && rm -rf $(PROTO_OUT) && mkdir -p $(PROTO_OUT)
 	cd $(BACKEND) && PATH=$(LOCAL_BIN):$$PATH protoc -I $(PROTO_SRC) -I $(VENDOR_PROTO) \

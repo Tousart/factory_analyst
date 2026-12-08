@@ -34,3 +34,8 @@ message GetTolerancesV1Response {
   // Модели.
   repeated Model models = 1;
 }
+
+message DeleteCellV1Request {
+  // ID ячейки.
+  int64 cell_id = 1;
+}

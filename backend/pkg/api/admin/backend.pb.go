@@ -26,23 +26,27 @@ var File_admin_backend_proto protoreflect.FileDescriptor
 
 const file_admin_backend_proto_rawDesc = "" +
 	"\n" +
-	"\x13admin/backend.proto\x12\x05admin\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x14admin/messages.proto2\xcc\x01\n" +
+	"\x13admin/backend.proto\x12\x05admin\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x14admin/messages.proto2\xb2\x02\n" +
 	"\x05Admin\x12O\n" +
 	"\x06Reload\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\x15\x82\xd3\xe4\x93\x02\x0f\"\r/admin/reload\x12r\n" +
-	"\x0fGetTolerancesV1\x12\x1d.admin.GetTolerancesV1Request\x1a\x1e.admin.GetTolerancesV1Response\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/v1/admin/tolerances/getB8Z6github.com/tousart/factory_analyst/pkg/api/admin;adminb\x06proto3"
+	"\x0fGetTolerancesV1\x12\x1d.admin.GetTolerancesV1Request\x1a\x1e.admin.GetTolerancesV1Response\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/v1/admin/tolerances/get\x12d\n" +
+	"\fDeleteCellV1\x12\x1a.admin.DeleteCellV1Request\x1a\x16.google.protobuf.Empty\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/admin/cell/deleteB8Z6github.com/tousart/factory_analyst/pkg/api/admin;adminb\x06proto3"
 
 var file_admin_backend_proto_goTypes = []any{
 	(*emptypb.Empty)(nil),           // 0: google.protobuf.Empty
 	(*GetTolerancesV1Request)(nil),  // 1: admin.GetTolerancesV1Request
-	(*GetTolerancesV1Response)(nil), // 2: admin.GetTolerancesV1Response
+	(*DeleteCellV1Request)(nil),     // 2: admin.DeleteCellV1Request
+	(*GetTolerancesV1Response)(nil), // 3: admin.GetTolerancesV1Response
 }
 var file_admin_backend_proto_depIdxs = []int32{
 	0, // 0: admin.Admin.Reload:input_type -> google.protobuf.Empty
 	1, // 1: admin.Admin.GetTolerancesV1:input_type -> admin.GetTolerancesV1Request
-	0, // 2: admin.Admin.Reload:output_type -> google.protobuf.Empty
-	2, // 3: admin.Admin.GetTolerancesV1:output_type -> admin.GetTolerancesV1Response
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
+	2, // 2: admin.Admin.DeleteCellV1:input_type -> admin.DeleteCellV1Request
+	0, // 3: admin.Admin.Reload:output_type -> google.protobuf.Empty
+	3, // 4: admin.Admin.GetTolerancesV1:output_type -> admin.GetTolerancesV1Response
+	0, // 5: admin.Admin.DeleteCellV1:output_type -> google.protobuf.Empty
+	3, // [3:6] is the sub-list for method output_type
+	0, // [0:3] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name

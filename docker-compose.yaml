@@ -16,6 +16,8 @@ services:
         condition: service_healthy
       migrations:
         condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
 
   postgres:
     image: postgres:18-alpine
@@ -45,6 +47,50 @@ services:
     # down/force НОМЕР_МИГРАЦИИ
     depends_on:
       postgres:
+        condition: service_healthy
+
+  # Kafka одной нодой в режиме KRaft (брокер и контроллер в одном процессе, без ZooKeeper).
+  # Данные не сохраняются между перезапусками контейнера.
+  kafka:
+    image: apache/kafka:4.1.1
+    container_name: kafka
+    ports:
+      - "9094:9094" # внешний listener для запуска с хоста
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # PLAINTEXT - для контейнеров (kafka:9092), EXTERNAL - для хоста (localhost:9094).
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Топики создаёт только kafka-init.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  # Создаёт топик данных датчиков и завершается.
+  kafka-init:
+    image: apache/kafka:4.1.1
+    container_name: kafka-init
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
+    command: >
+      --bootstrap-server kafka:9092
+      --create --if-not-exists
+      --topic cell_data
+      --partitions 3
+      --replication-factor 1
+    depends_on:
+      kafka:
         condition: service_healthy
 
 # локальная база данных
