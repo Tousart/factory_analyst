@@ -32,8 +32,9 @@ type Server struct {
 	services   []Service
 }
 
-func NewServer(addr, gatewayAddr string, services ...Service) *Server {
-	grpcServer := grpc.NewServer()
+// NewServer создаёт gRPC-сервер с ручками services и middleware interceptors (вызываются в порядке списка).
+func NewServer(addr, gatewayAddr string, interceptors []grpc.UnaryServerInterceptor, services ...Service) *Server {
+	grpcServer := grpc.NewServer(grpc.ChainUnaryInterceptor(interceptors...))
 
 	for _, service := range services {
 		service.Register(grpcServer)

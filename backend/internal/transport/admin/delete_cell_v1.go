@@ -2,7 +2,6 @@ package admin
 
 import (
 	"context"
-	"log"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -17,7 +16,6 @@ func (t *Transport) DeleteCellV1(ctx context.Context, req *pb.DeleteCellV1Reques
 	}
 
 	if err := t.adminSrv.DeleteCellV1(ctx, req); err != nil {
-		log.Printf("failed to call DeleteCellV1: %v", err)
 		return nil, err
 	}
 

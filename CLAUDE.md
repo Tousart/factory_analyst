@@ -116,7 +116,7 @@ Kafka используется только на входе. Решение о �
 
 - `cells` — карточка ячейки: `id` (`cell_id` из сообщения, не генерируется базой), `batch_id`, `model_id`, `status`, `status_set_at` (когда статус стал `DEFECT` или `STANDARD`).
 - `measurements` — полученные показатели, одна строка на показатель: `id`, пара (`cell_id`, `parameter_id`) уникальна, `value`, `in_tolerance` (результат проверки по допуску в момент прихода; `NULL` — допуска нет), `measured_at`. Повтор показателя — upsert по (`cell_id`, `parameter_id`).
-- `events` — журнал событий: `level`, `event_type` (текст), `cell_id`, `batch_id`, `message`. Без внешних ключей: событие может ссылаться на ячейку, которой нет в БД (например, отклонённое сообщение).
+- `log_events` — журнал событий: `id`, `created_at`, `event_level`, `event_type` (текст, по нему считают правила алертов), `attributes` (`jsonb`, пары ключ–значение: `cell_id`, `batch_id`, `error`…). Без внешних ключей: событие может ссылаться на ячейку, которой нет в БД (например, отклонённое сообщение).
 - `alerts` — алерты: `rule_id`, `level`, `created_at`, `is_open`, `closed_at` (`is_open` ⇔ `closed_at IS NULL`, проверяется в БД).
 
 Соглашения:
@@ -129,7 +129,17 @@ Kafka используется только на входе. Решение о �
 
 ## Текущее состояние кода
 
-Проект на раннем этапе. Готовы каркас gRPC + grpc-gateway, схема БД (миграции), подключение к PostgreSQL (pgx) и кэш справочников с ручкой `Admin.Reload`. Джоба алертов пока не реализована. Ручка `Admin.GetTolerancesV1` (`GET /v1/admin/tolerances/get`, допуски по ID моделей) реализована. Реализована обработка фрагмента ячейки `Analyst.AddCellV1` (`POST /v1/analyst/cell/add`): сервисный метод `AddCellV1(ctx, *sensors.CellData)` — основная логика, его будет вызывать консюмер Kafka, а ручка нужна для отладки. Журнал событий в ней пока не пишется. Консюмер Kafka (`internal/transport/consumer`, библиотека franz-go) читает топик `cell_data` в группе `factory_analyst`, декодирует `CellData` и вызывает `AddCellV1`. При любой ошибке (декодирование, некорректное сообщение, БД) она пишется в лог, а офсет всё равно коммитится: сообщение повторно не обрабатывается. Автокоммит выключен, офсеты коммитятся после обработки каждой пачки. Консюмер запускается в `main` рядом с сервером и останавливается по сигналу до закрытия подключений. Реализована ручка статуса для сортировщика `Analyst.GetCellStatusV1` (`GET /v1/analyst/cell/status/get?cell_id=…`): читает статус из `cells`, ничего не пересчитывает, для неизвестной ячейки отвечает `NOT_ENOUGH_DATA`; выдача статуса в журнал пока не пишется.
+Проект на раннем этапе. Готовы каркас gRPC + grpc-gateway, схема БД (миграции), подключение к PostgreSQL (pgx) и кэш справочников с ручкой `Admin.Reload`. Джоба алертов пока не реализована. Ручка `Admin.GetTolerancesV1` (`GET /v1/admin/tolerances/get`, допуски по ID моделей) реализована. Реализована обработка фрагмента ячейки `Analyst.AddCellV1` (`POST /v1/analyst/cell/add`): сервисный метод `AddCellV1(ctx, *sensors.CellData)` — основная логика, его будет вызывать консюмер Kafka, а ручка нужна для отладки. Журнал событий в ней пока не пишется. Консюмер Kafka (`internal/transport/consumer`, библиотека franz-go) читает топик `cell_data` в группе `factory_analyst`, декодирует `CellData` и вызывает `AddCellV1`. При любой ошибке она пишется в журнал событий (`MESSAGE_REJECTED` для некорректного сообщения, `CELL_PROCESSING_FAILED` для сбоя), а офсет всё равно коммитится: сообщение повторно не обрабатывается. Автокоммит выключен, офсеты коммитятся после обработки каждой пачки. Консюмер запускается в `main` рядом с сервером и останавливается по сигналу до закрытия подключений. Реализована ручка статуса для сортировщика `Analyst.GetCellStatusV1` (`GET /v1/analyst/cell/status/get?cell_id=…`): читает статус из `cells`, ничего не пересчитывает, для неизвестной ячейки отвечает `NOT_ENOUGH_DATA`; выдача статуса в журнал пока не пишется.
+
+### Логи и журнал событий
+
+Все логи сервиса пишутся через сервис журнала событий `internal/service/log_event`: `LogEvent(ctx, level models.EventLevel, eventType models.EventType, kvs ...any)`. `kvs` — пары ключ–значение (`"cell_id", id, "error", err`). Уровень и тип — доменные enum-ы из `internal/models`, их список — в [docs/DATA.md](docs/DATA.md). Библиотека логирования (`log/slog`) используется только внутри сервиса: её замена меняет только `LogEvent`, а не места вызова. Вызывающий слой объявляет у себя интерфейс `LogEventService` с этим методом.
+
+- Событие всегда выводится в stdout (`slog.TextHandler`) и, кроме уровня `INFO`, пишется в `log_events`: на время разработки `INFO` в БД не сохраняются (TODO в `LogEvent`).
+- Атрибуты сохраняются в `attributes` (`jsonb`): группы `slog.Group` — вложенные объекты, `error` — текст ошибки, `time.Duration` — строка, значение без ключа — под `!BADKEY`.
+- Запись в БД идёт через пул, а не через транзакцию из `ctx` (событие не откатывается вместе с ней), и с `context.WithoutCancel`. Ошибка записи не возвращается, а выводится в stdout.
+- Middleware gRPC лежат в `internal/middleware/`, их список — `App.Interceptors` (`app.initMiddleware`), передаются в `server.NewServer`. `middleware/logs` пишет каждый вызов (метод, код, длительность): успешный — `GRPC_REQUEST` (`INFO`), с ошибкой — `GRPC_REQUEST_FAILED`: `WARNING` для ошибок клиента (код, которому в grpc-gateway соответствует HTTP-статус ниже 500: `InvalidArgument`, `NotFound`, `Canceled`…), `ERROR` для остальных. Транспорты ошибки сами не логируют.
+- Через стандартный `log` пока пишут `main`, `pkg/server` (до создания `app` и вне `internal`) и кэш справочников.
 
 ### Кэш справочников и API `admin`
 
@@ -161,9 +171,12 @@ migrations/                   — SQL-миграции БД (NNNN_name.up.sql / 
 internal/transport/{analyst,admin}/   — реализация gRPC-хендлеров
 internal/transport/consumer/          — консюмер топика данных датчиков (Kafka)
 internal/service/{analyst,admin}/     — бизнес-логика
+internal/service/log_event/           — журнал событий: все логи сервиса (stdout + log_events)
 internal/repository/analyst/postgres/ — карточки ячеек и показатели в PostgreSQL
 internal/repository/admin/postgres/   — справочники в PostgreSQL
 internal/repository/admin/cache/      — справочники в памяти (кэш)
+internal/repository/log_events/postgres/ — журнал событий в PostgreSQL
+internal/middleware/                  — middleware gRPC-сервера (logs/ — логирование вызовов)
 internal/models/                      — доменные модели (общие для сервисов и репозиториев)
 ```
 
@@ -177,6 +190,7 @@ internal/models/                      — доменные модели (общ�
 - Новый транспорт реализует `server.Service` (`Register` + `RegisterGateway`) и добавляется в `App.Transports` в `app/app.go`.
 - Тесты лежат рядом с кодом (`*_test.go`, табличные тесты). Новые тесты пишутся, только когда о них просят.
 - Комментарии пишутся на русском, тексты ошибок (`errors.New`, `fmt.Errorf`, `status.Error`) — на английском.
+- Ошибки с gRPC-кодом (`InvalidArgument`, `NotFound`…) создаются через `status.Error` там, где возникают. Проверка формата запроса (обязательные поля не заданы) делается в транспорте. Ошибки бизнес-логики, а также проверки, нужные и без gRPC (фрагмент ячейки, который приходит и из Kafka), делаются в сервисе. Ошибку сервиса транспорт возвращает как есть и код ей не переставляет. Ошибка без кода считается сбоем сервиса (`Unknown`, HTTP 500). По коду её различают middleware логов (`WARNING` или `ERROR`) и консюмер (`InvalidArgument` → `MESSAGE_REJECTED`).
 - REST API не пишется отдельно: он строится из proto через grpc-gateway. Новая ручка — это rpc в proto нужного API (`api/analyst/backend.proto`, `api/admin/backend.proto`) с `option (google.api.http)`, затем `make generate`.
 
 ## Команды

@@ -56,10 +56,25 @@ Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), испо
 
 ## `event_level` — уровень записи в журнале событий
 
-БД: `events.level`. Go-типа пока нет.
+БД: `log_events.event_level`. Go: `models.EventLevel`. Пока в БД пишутся только `WARNING` и `ERROR`, `INFO` выводится только в stdout.
 
 | Значение | Смысл |
 |---|---|
 | `INFO` | штатное событие: статус ячейки определён, статус выдан сортировщику |
 | `WARNING` | отклонение без сбоя: брак ячейки, отклонённое сообщение, фрагмент после окончательного статуса |
 | `ERROR` | сбой в работе сервиса: ошибка БД, перехваченная паника |
+
+## Типы событий журнала
+
+БД: `log_events.event_type`, `alert_rules.event_type` (текст). Go: `models.EventType`.
+
+| Значение | Уровень | Смысл |
+|---|---|---|
+| `GRPC_REQUEST` | `INFO` | вызов gRPC-ручки завершился успешно |
+| `GRPC_REQUEST_FAILED` | `WARNING` / `ERROR` | вызов gRPC-ручки завершился ошибкой: `WARNING` — ошибка клиента, `ERROR` — сбой сервиса |
+| `KAFKA_CONSUMER_STARTED` | `INFO` | консюмер топика данных датчиков запущен |
+| `KAFKA_CONSUMER_STOPPED` | `INFO` | консюмер остановлен |
+| `KAFKA_FETCH_FAILED` | `ERROR` | ошибка чтения топика |
+| `KAFKA_COMMIT_FAILED` | `ERROR` | ошибка коммита офсетов |
+| `MESSAGE_REJECTED` | `WARNING` | некорректное сообщение с данными ячейки отброшено |
+| `CELL_PROCESSING_FAILED` | `ERROR` | фрагмент ячейки не обработан из-за сбоя (например, ошибки БД) |
