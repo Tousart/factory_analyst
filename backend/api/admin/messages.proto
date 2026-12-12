@@ -23,12 +23,18 @@ message GetTolerancesV1Response {
       optional double max_value = 2;
       // Минимальное значение допуска. Не задано - границы нет.
       optional double min_value = 3;
+      // Название показателя из справочника parameters.
+      string name = 5;
+      // Единица измерения показателя из справочника parameters.
+      string unit = 6;
     }
 
     // ID модели.
     int64 id = 1;
     // Допуски для каждого параметра.
     repeated Tolerance tolerances = 2;
+    // Название модели из справочника cell_models.
+    string name = 3;
   }
 
   // Модели.

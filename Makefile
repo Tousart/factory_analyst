@@ -15,8 +15,11 @@ GOOGLEAPIS_URL := https://raw.githubusercontent.com/googleapis/googleapis/$(GOOG
 
 .PHONY: check build run fakerun stop clean seed test generate proto-deps
 
+# Проверить, что сервис собирается: собрать бинарник в каталоге пакета и сразу удалить его.
+# go clean удаляет бинарник, собранный go build (factory_analyst или factory_analyst.exe),
+# поэтому команда не зависит от ОС и не требует /dev/null.
 check:
-	cd $(BACKEND) && go build -o /dev/null ./cmd/factory_analyst/main.go
+	cd $(BACKEND)/cmd/factory_analyst && go build && go clean
 
 build:
 	docker compose build
@@ -39,10 +42,11 @@ clean:
 	docker compose down --rmi all --volumes --remove-orphans
 
 # Заполнить справочники тестовыми данными из test_data (контейнеры должны быть запущены, `make run`)
-# и перечитать кэш справочников сервиса.
+# и перечитать кэш справочников сервиса. Обе команды выполняются внутри контейнеров (Linux),
+# поэтому вывод там можно отбросить в /dev/null, а на хосте не нужны ни /dev/null, ни curl.
 seed:
-	docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U user -d factory_analyst < test_data/reference.sql > /dev/null
-	curl -sSf -X POST localhost:8082/admin/reload > /dev/null
+	docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -o /dev/null -U user -d factory_analyst < test_data/reference.sql
+	docker compose exec -T analyst-service wget -q -O /dev/null --post-data= http://localhost:8082/admin/reload
 
 # Зависимости для grpc.
 proto-deps:

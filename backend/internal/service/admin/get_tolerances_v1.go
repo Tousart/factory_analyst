@@ -13,25 +13,28 @@ import (
 // Модели в ответе идут в порядке ID из запроса; неизвестные и повторные ID пропускаются.
 // Пустой список ID - все модели, упорядоченные по ID.
 func (s *Service) GetTolerancesV1(_ context.Context, req *pb.GetTolerancesV1Request) (*pb.GetTolerancesV1Response, error) {
-	tolerancesByModel := s.adminCache.Tolerances(req.GetModelIds())
+	modelsByID := s.adminCache.Tolerances(req.GetModelIds())
 
-	modelIDs := responseModelIDs(req.GetModelIds(), tolerancesByModel)
+	modelIDs := responseModelIDs(req.GetModelIds(), modelsByID)
 
 	resp := &pb.GetTolerancesV1Response{
 		Models: make([]*pb.GetTolerancesV1Response_Model, 0, len(modelIDs)),
 	}
 
 	for _, id := range modelIDs {
-		tolerances := tolerancesByModel[id]
+		m := modelsByID[id]
 
 		model := &pb.GetTolerancesV1Response_Model{
-			Id:         id,
-			Tolerances: make([]*pb.GetTolerancesV1Response_Model_Tolerance, 0, len(tolerances)),
+			Id:         m.ID,
+			Name:       m.Name,
+			Tolerances: make([]*pb.GetTolerancesV1Response_Model_Tolerance, 0, len(m.Tolerances)),
 		}
 
-		for _, t := range tolerances {
+		for _, t := range m.Tolerances {
 			model.Tolerances = append(model.Tolerances, &pb.GetTolerancesV1Response_Model_Tolerance{
 				Code:     parameter_codes.ParameterCodeModelToProto[t.Code],
+				Name:     t.Name,
+				Unit:     t.Unit,
 				MinValue: t.Min,
 				MaxValue: t.Max,
 			})
@@ -45,7 +48,7 @@ func (s *Service) GetTolerancesV1(_ context.Context, req *pb.GetTolerancesV1Requ
 
 // responseModelIDs возвращает порядок моделей в ответе:
 // ID из запроса без неизвестных и повторов, а для пустого запроса - все найденные ID по возрастанию.
-func responseModelIDs(requested []int64, found map[int64][]models.Tolerance) []int64 {
+func responseModelIDs(requested []int64, found map[int64]models.CellModelWithTolerances) []int64 {
 	res := make([]int64, 0, len(found))
 
 	if len(requested) == 0 {
