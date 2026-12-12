@@ -1,4 +1,10 @@
-import type { CellData, GetCellStatusV1Response, GetTolerancesV1Response } from './types'
+import type {
+  CellData,
+  GetCellStatusV1Response,
+  GetLogEventsV1Request,
+  GetLogEventsV1Response,
+  GetTolerancesV1Response,
+} from './types'
 
 // Ошибка ответа сервиса. grpc-gateway отдаёт тело {"code": <gRPC-код>, "message": "..."}.
 export class ApiError extends Error {
@@ -24,16 +30,17 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
     throw new ApiError(0, 'Сервис недоступен')
   }
 
+  // Ответ не в JSON (например, текст тестового продюсера) возвращается строкой.
   const text = await response.text()
   let data: unknown
   try {
     data = text ? JSON.parse(text) : {}
   } catch {
-    data = undefined
+    data = text
   }
 
   if (!response.ok) {
-    const err = data as { code?: number; message?: string } | undefined
+    const err = typeof data === 'object' ? (data as { code?: number; message?: string }) : undefined
     throw new ApiError(response.status, err?.message || text || response.statusText, err?.code)
   }
 
@@ -56,6 +63,20 @@ export function getTolerances(modelIds: string[]): Promise<GetTolerancesV1Respon
   return request('GET', `/v1/admin/tolerances/get${query ? `?${query}` : ''}`)
 }
 
+// POST /producer/send — фрагмент данных ячейки через тестовый продюсер: он пишет сообщение в топик Kafka,
+// а сервис читает его консюмером. Ответ — куда записано сообщение: "sent to <топик>[<партиция>]@<офсет>".
+// Продюсер поднимается только в make fakerun; без него Nginx отвечает HTML-страницей ошибки.
+export async function sendCellToKafka(cellData: CellData): Promise<string> {
+  try {
+    return (await request<string>('POST', '/producer/send', cellData)).trim()
+  } catch (e) {
+    if (e instanceof ApiError && (e.httpStatus === 0 || e.message === '' || e.message.trimStart().startsWith('<'))) {
+      throw new ApiError(e.httpStatus, 'Тестовый продюсер недоступен: он поднимается командой make fakerun')
+    }
+    throw e
+  }
+}
+
 // POST /v1/admin/cell/delete — удалить карточку ячейки и её показатели.
 export function deleteCell(cellId: string): Promise<void> {
   return request('POST', '/v1/admin/cell/delete', { cellId })
@@ -64,4 +85,22 @@ export function deleteCell(cellId: string): Promise<void> {
 // POST /admin/reload — перечитать справочники в кэш сервиса.
 export function reloadReference(): Promise<void> {
   return request('POST', '/admin/reload')
+}
+
+// GET /v1/log_events/get — порция журнала событий по фильтрам, сначала новые.
+export function getLogEvents(req: GetLogEventsV1Request): Promise<GetLogEventsV1Response> {
+  const query = new URLSearchParams()
+  if (req.message !== undefined) query.set('message', req.message)
+  req.levels.forEach((level) => query.append('levels', level))
+  req.eventTypes.forEach((type) => query.append('event_types', type))
+  if (req.period.kind === 'last') query.set('last_seconds', String(req.period.seconds))
+  if (req.period.kind === 'range') {
+    if (req.period.from) query.set('range.from', req.period.from)
+    if (req.period.to) query.set('range.to', req.period.to)
+  }
+  if (req.limit !== undefined) query.set('limit', String(req.limit))
+  if (req.cursor !== undefined) query.set('cursor', req.cursor)
+
+  const qs = query.toString()
+  return request('GET', `/v1/log_events/get${qs ? `?${qs}` : ''}`)
 }

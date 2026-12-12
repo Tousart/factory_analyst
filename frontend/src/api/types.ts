@@ -68,3 +68,59 @@ export interface ModelTolerances {
 export interface GetTolerancesV1Response {
   models?: ModelTolerances[]
 }
+
+// log_events.EventLevel
+export type EventLevel =
+  | 'EVENT_LEVEL_UNSPECIFIED'
+  | 'EVENT_LEVEL_INFO'
+  | 'EVENT_LEVEL_WARNING'
+  | 'EVENT_LEVEL_ERROR'
+
+// log_events.EventType
+export type EventType =
+  | 'EVENT_TYPE_UNSPECIFIED'
+  | 'EVENT_TYPE_GRPC_REQUEST'
+  | 'EVENT_TYPE_GRPC_REQUEST_FAILED'
+  | 'EVENT_TYPE_KAFKA_CONSUMER_STARTED'
+  | 'EVENT_TYPE_KAFKA_CONSUMER_STOPPED'
+  | 'EVENT_TYPE_KAFKA_FETCH_FAILED'
+  | 'EVENT_TYPE_KAFKA_COMMIT_FAILED'
+  | 'EVENT_TYPE_MESSAGE_REJECTED'
+  | 'EVENT_TYPE_CELL_PROCESSING_FAILED'
+  | 'EVENT_TYPE_CELL_PROCESSED'
+  | 'EVENT_TYPE_DEFECT_CELL'
+
+// log_events.LogEvent
+export interface LogEvent {
+  id: string
+  // Время в RFC 3339 (UTC).
+  createdAt: string
+  level?: EventLevel
+  eventType?: EventType
+  message?: string
+  // Пары ключ-значение события (cell_id, error...).
+  attributes?: Record<string, unknown>
+}
+
+// Период log_events.GetLogEventsV1Request: последние N секунд, диапазон или без ограничения.
+export type LogPeriod =
+  | { kind: 'last'; seconds: number }
+  | { kind: 'range'; from?: string; to?: string }
+  | { kind: 'all' }
+
+// log_events.GetLogEventsV1Request. Незаданное поле не передаётся.
+export interface GetLogEventsV1Request {
+  message?: string
+  levels: EventLevel[]
+  eventTypes: EventType[]
+  period: LogPeriod
+  limit?: number
+  cursor?: string
+}
+
+// log_events.GetLogEventsV1Response
+export interface GetLogEventsV1Response {
+  events?: LogEvent[]
+  // Пусто — событий больше нет.
+  nextCursor?: string
+}

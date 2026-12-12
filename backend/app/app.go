@@ -3,32 +3,41 @@ package app
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/twmb/franz-go/pkg/kgo"
+	"google.golang.org/grpc"
 
 	"github.com/tousart/factory_analyst/config"
+	mlogs "github.com/tousart/factory_analyst/internal/middleware/logs"
 	radmincache "github.com/tousart/factory_analyst/internal/repository/admin/cache"
 	radminpg "github.com/tousart/factory_analyst/internal/repository/admin/postgres"
 	ranalystpg "github.com/tousart/factory_analyst/internal/repository/analyst/postgres"
+	rlogeventspg "github.com/tousart/factory_analyst/internal/repository/log_events/postgres"
 	sadmin "github.com/tousart/factory_analyst/internal/service/admin"
 	sanalyst "github.com/tousart/factory_analyst/internal/service/analyst"
+	slogevent "github.com/tousart/factory_analyst/internal/service/log_event"
 	tadmin "github.com/tousart/factory_analyst/internal/transport/admin"
 	tanalyst "github.com/tousart/factory_analyst/internal/transport/analyst"
 	tconsumer "github.com/tousart/factory_analyst/internal/transport/consumer"
+	tlogevents "github.com/tousart/factory_analyst/internal/transport/log_events"
 	"github.com/tousart/factory_analyst/pkg/kafka"
 	"github.com/tousart/factory_analyst/pkg/postgres"
 	"github.com/tousart/factory_analyst/pkg/server"
 )
 
 type service struct {
-	analystSrv *sanalyst.Service
-	adminSrv   *sadmin.Service
+	analystSrv  *sanalyst.Service
+	adminSrv    *sadmin.Service
+	logEventSrv *slogevent.Service
 }
 
 type repository struct {
-	analystRepo *ranalystpg.Repository
-	adminRepo   *radminpg.Repository
+	analystRepo   *ranalystpg.Repository
+	adminRepo     *radminpg.Repository
+	logEventsRepo *rlogeventspg.Repository
 	// adminCache справочники в памяти.
 	adminCache *radmincache.Cache
 	// txManager транзакции PostgreSQL на несколько вызовов репозиториев.
@@ -38,6 +47,9 @@ type repository struct {
 type App struct {
 	// Transports все gRPC-транспорты, регистрируемые на сервере.
 	Transports []server.Service
+
+	// Interceptors middleware gRPC-сервера, вызываются в порядке списка.
+	Interceptors []grpc.UnaryServerInterceptor
 
 	// Consumer консюмер топика данных датчиков.
 	Consumer *tconsumer.Consumer
@@ -70,6 +82,7 @@ func NewApp(ctx context.Context, cfg *config.Config) (*App, error) {
 	app.initRepository()
 	app.initService()
 	app.initTransport()
+	app.initMiddleware()
 
 	if err := app.service.adminSrv.Reload(ctx); err != nil {
 		app.Close()
@@ -113,25 +126,35 @@ func (app *App) initTransport() {
 	app.Transports = []server.Service{
 		tanalyst.NewTransport(app.service.analystSrv),
 		tadmin.NewTransport(app.service.adminSrv),
+		tlogevents.NewTransport(app.service.logEventSrv),
 	}
 
-	app.Consumer = tconsumer.NewConsumer(app.connections.Kafka, app.service.analystSrv)
+	app.Consumer = tconsumer.NewConsumer(app.connections.Kafka, app.service.analystSrv, app.service.logEventSrv)
+}
+
+func (app *App) initMiddleware() {
+	app.Interceptors = []grpc.UnaryServerInterceptor{
+		mlogs.UnaryServerInterceptor(app.service.logEventSrv),
+	}
 }
 
 func (app *App) initService() {
 	adminSrv := sadmin.NewService(app.repository.adminRepo, app.repository.adminCache)
+	logEventSrv := slogevent.NewService(app.repository.logEventsRepo, slog.New(slog.NewTextHandler(os.Stdout, nil)))
 
 	app.service = service{
-		analystSrv: sanalyst.NewService(app.repository.analystRepo, adminSrv, app.repository.txManager),
-		adminSrv:   adminSrv,
+		analystSrv:  sanalyst.NewService(app.repository.analystRepo, adminSrv, logEventSrv, app.repository.txManager),
+		adminSrv:    adminSrv,
+		logEventSrv: logEventSrv,
 	}
 }
 
 func (app *App) initRepository() {
 	app.repository = repository{
-		analystRepo: ranalystpg.NewRepository(app.connections.Postgres),
-		adminRepo:   radminpg.NewRepository(app.connections.Postgres),
-		adminCache:  radmincache.NewCache(),
-		txManager:   postgres.NewTxManager(app.connections.Postgres),
+		analystRepo:   ranalystpg.NewRepository(app.connections.Postgres),
+		adminRepo:     radminpg.NewRepository(app.connections.Postgres),
+		logEventsRepo: rlogeventspg.NewRepository(app.connections.Postgres),
+		adminCache:    radmincache.NewCache(),
+		txManager:     postgres.NewTxManager(app.connections.Postgres),
 	}
 }

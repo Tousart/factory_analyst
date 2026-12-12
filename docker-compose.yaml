@@ -19,7 +19,8 @@ services:
       kafka-init:
         condition: service_completed_successfully
 
-  # Веб-интерфейс: статика на Nginx, запросы /v1 и /admin проксируются в analyst-service:8082.
+  # Веб-интерфейс: статика на Nginx, запросы /v1 и /admin проксируются в analyst-service:8082,
+  # /producer/ - в test-producer:8090 (только при make fakerun).
   frontend:
     container_name: frontend
     build:
@@ -29,6 +30,21 @@ services:
       - "3000:80"
     depends_on:
       - analyst-service
+
+  # Тестовый продюсер: POST /send с CellData в JSON пишет сообщение в топик cell_data.
+  # Профиль test: поднимается только в make fakerun, make run его не запускает.
+  test-producer:
+    container_name: test-producer
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: ./test_producer/Dockerfile
+    command: ["-addr", "0.0.0.0:8090", "-brokers", "kafka:9092"]
+    ports:
+      - "8090:8090"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
 
   postgres:
     image: postgres:18-alpine

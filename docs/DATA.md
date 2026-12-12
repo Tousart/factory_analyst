@@ -56,10 +56,27 @@ Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), испо
 
 ## `event_level` — уровень записи в журнале событий
 
-БД: `events.level`. Go-типа пока нет.
+БД: `log_events.event_level`. Go: `models.EventLevel`. Proto: `log_events.EventLevel` (`EVENT_LEVEL_<значение>`), соответствие — мапы в `internal/constants/log_events`.
 
 | Значение | Смысл |
 |---|---|
 | `INFO` | штатное событие: статус ячейки определён, статус выдан сортировщику |
 | `WARNING` | отклонение без сбоя: брак ячейки, отклонённое сообщение, фрагмент после окончательного статуса |
 | `ERROR` | сбой в работе сервиса: ошибка БД, перехваченная паника |
+
+## Типы событий журнала
+
+БД: `log_events.event_type`, `alert_rules.event_type` (текст). Go: `models.EventType`. Proto: `log_events.EventType` (`EVENT_TYPE_<значение>`), соответствие — мапы в `internal/constants/log_events`. Новый тип события — константа в `models`, значение в proto-enum, строки в обеих мапах и строка в этой таблице.
+
+| Значение | Уровень | Смысл |
+|---|---|---|
+| `GRPC_REQUEST` | `INFO` | вызов gRPC-ручки завершился успешно |
+| `GRPC_REQUEST_FAILED` | `WARNING` / `ERROR` | вызов gRPC-ручки завершился ошибкой: `WARNING` — ошибка клиента, `ERROR` — сбой сервиса |
+| `KAFKA_CONSUMER_STARTED` | `INFO` | консюмер топика данных датчиков запущен |
+| `KAFKA_CONSUMER_STOPPED` | `INFO` | консюмер остановлен |
+| `KAFKA_FETCH_FAILED` | `ERROR` | ошибка чтения топика |
+| `KAFKA_COMMIT_FAILED` | `ERROR` | ошибка коммита офсетов |
+| `MESSAGE_REJECTED` | `WARNING` | некорректное сообщение с данными ячейки отброшено |
+| `CELL_PROCESSING_FAILED` | `ERROR` | фрагмент ячейки не обработан из-за сбоя (например, ошибки БД) |
+| `CELL_PROCESSED` | `INFO` | фрагмент ячейки обработан: показатели сохранены, статус пересчитан, ячейка не стала браком (атрибуты: `cell_id`, `batch_id`, `model_id`, `measurements` — число показателей, `status`) |
+| `DEFECT_CELL` | `ERROR` | фрагмент обработан, и ячейка стала браком — пишется один раз, при переходе статуса в `DEFECT`, вместо `CELL_PROCESSED` (атрибуты: `cell_id`, `batch_id`, `model_id`, `measurements`, `out_of_tolerance` — показатели фрагмента вне допуска, код → значение) |

@@ -101,7 +101,7 @@ Kafka используется только на входе. Решение о �
 
 ### Схема БД
 
-Миграции — `backend/migrations/` (по одной на таблицу, `0001` — все enum-ы). Миграции создают только структуру; данные справочников в миграции не кладутся, а заносятся отдельными SQL-запросами. Таблицы во множественном числе. Все идентификаторы и ключи — `bigint` (в proto — `int64`), текстовых ключей нет.
+Миграции — `backend/migrations/` (по одной на таблицу, `0001` — все enum-ы; индексы, добавленные позже, — отдельной миграцией, например `0010` — индексы `log_events`). Миграции создают только структуру; данные справочников в миграции не кладутся, а заносятся отдельными SQL-запросами. Таблицы во множественном числе. Все идентификаторы и ключи — `bigint` (в proto — `int64`), текстовых ключей нет.
 
 Значения всех перечислений (`form_factor`, `cell_status`, `alert_level`, `event_level`, `sensors.ParameterCode`) и их смысл описаны в [docs/DATA.md](docs/DATA.md). При изменении перечислений в миграциях, Go или proto этот файл обновляется вместе с кодом.
 
@@ -116,7 +116,7 @@ Kafka используется только на входе. Решение о �
 
 - `cells` — карточка ячейки: `id` (`cell_id` из сообщения, не генерируется базой), `batch_id`, `model_id`, `status`, `status_set_at` (когда статус стал `DEFECT` или `STANDARD`).
 - `measurements` — полученные показатели, одна строка на показатель: `id`, пара (`cell_id`, `parameter_id`) уникальна, `value`, `in_tolerance` (результат проверки по допуску в момент прихода; `NULL` — допуска нет), `measured_at`. Повтор показателя — upsert по (`cell_id`, `parameter_id`).
-- `events` — журнал событий: `level`, `event_type` (текст), `cell_id`, `batch_id`, `message`. Без внешних ключей: событие может ссылаться на ячейку, которой нет в БД (например, отклонённое сообщение).
+- `log_events` — журнал событий: `id`, `created_at`, `event_level`, `event_type` (текст, по нему считают правила алертов), `message` (текст события для человека), `attributes` (`jsonb`, пары ключ–значение: `cell_id`, `batch_id`, `error`…). Без внешних ключей: событие может ссылаться на ячейку, которой нет в БД (например, отклонённое сообщение).
 - `alerts` — алерты: `rule_id`, `level`, `created_at`, `is_open`, `closed_at` (`is_open` ⇔ `closed_at IS NULL`, проверяется в БД).
 
 Соглашения:
@@ -129,7 +129,18 @@ Kafka используется только на входе. Решение о �
 
 ## Текущее состояние кода
 
-Проект на раннем этапе. Готовы каркас gRPC + grpc-gateway, схема БД (миграции), подключение к PostgreSQL (pgx) и кэш справочников с ручкой `Admin.Reload`. Джоба алертов пока не реализована. Ручка `Admin.GetTolerancesV1` (`GET /v1/admin/tolerances/get`, допуски по ID моделей) реализована. Реализована обработка фрагмента ячейки `Analyst.AddCellV1` (`POST /v1/analyst/cell/add`): сервисный метод `AddCellV1(ctx, *sensors.CellData)` — основная логика, его будет вызывать консюмер Kafka, а ручка нужна для отладки. Журнал событий в ней пока не пишется. Консюмер Kafka (`internal/transport/consumer`, библиотека franz-go) читает топик `cell_data` в группе `factory_analyst`, декодирует `CellData` и вызывает `AddCellV1`. При любой ошибке (декодирование, некорректное сообщение, БД) она пишется в лог, а офсет всё равно коммитится: сообщение повторно не обрабатывается. Автокоммит выключен, офсеты коммитятся после обработки каждой пачки. Консюмер запускается в `main` рядом с сервером и останавливается по сигналу до закрытия подключений. Реализована ручка статуса для сортировщика `Analyst.GetCellStatusV1` (`GET /v1/analyst/cell/status/get?cell_id=…`): читает статус из `cells`, ничего не пересчитывает, для неизвестной ячейки отвечает `NOT_ENOUGH_DATA`; выдача статуса в журнал пока не пишется.
+Проект на раннем этапе. Готовы каркас gRPC + grpc-gateway, схема БД (миграции), подключение к PostgreSQL (pgx) и кэш справочников с ручкой `Admin.Reload`. Джоба алертов пока не реализована. Ручка `Admin.GetTolerancesV1` (`GET /v1/admin/tolerances/get`, допуски по ID моделей) реализована. Реализована обработка фрагмента ячейки `Analyst.AddCellV1` (`POST /v1/analyst/cell/add`): сервисный метод `AddCellV1(ctx, *sensors.CellData)` — основная логика, его будет вызывать консюмер Kafka, а ручка нужна для отладки. После фиксации транзакции он пишет в журнал одно событие на фрагмент: `DEFECT_CELL` (`ERROR`), если статус ячейки только что стал `DEFECT`, иначе `CELL_PROCESSED` (`INFO`). Переход определяется атомарно: `UpsertCell` возвращает `changed` — строка вернулась из `RETURNING`, только если карточка создана или её статус изменился. Консюмер Kafka (`internal/transport/consumer`, библиотека franz-go) читает топик `cell_data` в группе `factory_analyst`, декодирует `CellData` и вызывает `AddCellV1`. При любой ошибке она пишется в журнал событий (`MESSAGE_REJECTED` для некорректного сообщения, `CELL_PROCESSING_FAILED` для сбоя), а офсет всё равно коммитится: сообщение повторно не обрабатывается. Автокоммит выключен, офсеты коммитятся после обработки каждой пачки. Консюмер запускается в `main` рядом с сервером и останавливается по сигналу до закрытия подключений. Реализована ручка статуса для сортировщика `Analyst.GetCellStatusV1` (`GET /v1/analyst/cell/status/get?cell_id=…`): читает статус из `cells`, ничего не пересчитывает, для неизвестной ячейки отвечает `NOT_ENOUGH_DATA`; выдача статуса в журнал пока не пишется.
+
+### Логи и журнал событий
+
+Все логи сервиса пишутся через сервис журнала событий `internal/service/log_event`: `LogEvent(ctx, level models.EventLevel, eventType models.EventType, message string, kvs ...any)`. `message` — текст события для человека (на английском), `kvs` — пары ключ–значение (`"cell_id", id, "error", err`). Уровень и тип — доменные enum-ы из `internal/models`, их список — в [docs/DATA.md](docs/DATA.md). Библиотека логирования (`log/slog`) используется только внутри сервиса: её замена меняет только `LogEvent`, а не места вызова. Вызывающий слой объявляет у себя интерфейс `LogEventService` с этим методом.
+
+- Событие любого уровня выводится в stdout (`slog.TextHandler`: `msg` — `message`, первый атрибут — `event_type`) и пишется в `log_events`.
+- Атрибуты сохраняются в `attributes` (`jsonb`): группы `slog.Group` — вложенные объекты, `error` — текст ошибки, `time.Duration` — строка, значение без ключа — под `!BADKEY`.
+- Запись в БД идёт через пул, а не через транзакцию из `ctx` (событие не откатывается вместе с ней), и с `context.WithoutCancel`. Ошибка записи не возвращается, а выводится в stdout.
+- Middleware gRPC лежат в `internal/middleware/`, их список — `App.Interceptors` (`app.initMiddleware`), передаются в `server.NewServer`. `middleware/logs` пишет каждый вызов (метод, код, длительность): успешный — `GRPC_REQUEST` (`INFO`), с ошибкой — `GRPC_REQUEST_FAILED`: `WARNING` для ошибок клиента (код, которому в grpc-gateway соответствует HTTP-статус ниже 500: `InvalidArgument`, `NotFound`, `Canceled`…), `ERROR` для остальных. Транспорты ошибки сами не логируют.
+- Ручка `LogEvents.GetLogEventsV1` (`GET /v1/log_events/get`, отдельный API `api/log_events`) отдаёт журнал от новых к старым по `(created_at, id)`. Фильтры: `message` (`optional`, точное совпадение), `levels`, `event_types` (`repeated`, proto-enum-ы), период — `oneof`: `range` (`from`/`to`, включительно, любая граница может отсутствовать) или `last_seconds` (от текущего момента в UTC). `limit` (`optional`) — не задан: 100, иначе от 1 до 1000. Скалярные параметры запроса (`message`, `limit`, `cursor`) — `optional`: «не задан» проверяется по `nil`, а не по нулевому значению. Подгрузка порциями по курсору: `next_cursor` из ответа передаётся в `cursor` (`optional`) следующего запроса, пустой `next_cursor` — событий больше нет. Курсор — позиция последнего отданного события `{"t": created_at в микросекундах, "id": …}` в JSON, закодированная `base64.RawURLEncoding` (`service/log_event/cursor.go`); для клиента он непрозрачен и к фильтрам не привязан: при смене фильтров начинать без курсора. Формат запроса (`limit`, период) проверяет транспорт, enum-ы и курсор — сервис. `WHERE` в репозитории собирается только из заданных фильтров, чтобы запрос шёл по индексам.
+- Через стандартный `log` пока пишут `main`, `pkg/server` (до создания `app` и вне `internal`) и кэш справочников.
 
 ### Кэш справочников и API `admin`
 
@@ -144,7 +155,7 @@ Kafka используется только на входе. Решение о �
 - Ручки `admin` для изменения справочников (добавить модель, показатель, допуск) после записи в БД должны вызывать `Reload`.
 - Кэш локален для экземпляра сервиса: при нескольких экземплярах `Reload` нужно вызвать на каждом.
 
-Код сервиса лежит в `backend/` (там же `go.mod`), в корне репозитория остаются `Makefile`, `schemas/` (модели), `docs/` (документация), `test_data/` (тестовые справочные данные для `make seed`), `frontend/` (веб-интерфейс, см. ниже), `test_producer/` (тестовый HTTP-сервис: `POST localhost:8090/send` с `CellData` в JSON пишет сообщение в топик; отдельный Go-модуль, `sensors` берёт из `backend` через `replace`, запуск `cd test_producer && go run .`) и этот файл. Пути ниже указаны относительно `backend/`.
+Код сервиса лежит в `backend/` (там же `go.mod`), в корне репозитория остаются `Makefile`, `schemas/` (модели), `docs/` (документация), `test_data/` (тестовые справочные данные для `make seed`), `frontend/` (веб-интерфейс, см. ниже), `test_producer/` (тестовый HTTP-сервис: `POST localhost:8090/send` с `CellData` в JSON пишет сообщение в топик; отдельный Go-модуль, `sensors` берёт из `backend` через `replace`; поднимается контейнером `test-producer` в `make fakerun` или на хосте `cd test_producer && go run .`) и этот файл. Пути ниже указаны относительно `backend/`.
 
 ```
 cmd/factory_analyst/main.go   — точка входа: загрузка конфига, запуск сервера
@@ -152,6 +163,7 @@ app/app.go                    — DI: connections → repository → service →
 config/                       — config.yaml + .env, окружения local | stg | prod
 api/analyst/*.proto           — gRPC-контракты аналитики с HTTP-аннотациями (google.api.http)
 api/admin/*.proto             — API справочников (admin)
+api/log_events/*.proto        — API журнала событий
 api/sensors/cell_data.proto   — контракт сообщения топика данных датчиков (Kafka) вместе с перечислениями
 pkg/api/                      — сгенерированный код (не править руками, `make generate`)
 pkg/server/                   — gRPC-сервер + grpc-gateway, graceful shutdown
@@ -159,11 +171,16 @@ pkg/postgres/                 — подключение к PostgreSQL (пул p
 pkg/kafka/                    — клиент Kafka (franz-go) для чтения топика в группе консюмеров + ping
 migrations/                   — SQL-миграции БД (NNNN_name.up.sql / .down.sql, формат golang-migrate)
 internal/transport/{analyst,admin}/   — реализация gRPC-хендлеров
+internal/transport/log_events/        — ручки журнала событий
 internal/transport/consumer/          — консюмер топика данных датчиков (Kafka)
 internal/service/{analyst,admin}/     — бизнес-логика
+internal/service/log_event/           — журнал событий: все логи сервиса (stdout + log_events)
 internal/repository/analyst/postgres/ — карточки ячеек и показатели в PostgreSQL
 internal/repository/admin/postgres/   — справочники в PostgreSQL
 internal/repository/admin/cache/      — справочники в памяти (кэш)
+internal/repository/log_events/postgres/ — журнал событий в PostgreSQL
+internal/constants/                   — соответствие enum-ов БД и proto (статусы, коды показателей, уровни и типы событий)
+internal/middleware/                  — middleware gRPC-сервера (logs/ — логирование вызовов)
 internal/models/                      — доменные модели (общие для сервисов и репозиториев)
 ```
 
@@ -177,7 +194,8 @@ internal/models/                      — доменные модели (общ�
 - Новый транспорт реализует `server.Service` (`Register` + `RegisterGateway`) и добавляется в `App.Transports` в `app/app.go`.
 - Тесты лежат рядом с кодом (`*_test.go`, табличные тесты). Новые тесты пишутся, только когда о них просят.
 - Комментарии пишутся на русском, тексты ошибок (`errors.New`, `fmt.Errorf`, `status.Error`) — на английском.
-- REST API не пишется отдельно: он строится из proto через grpc-gateway. Новая ручка — это rpc в proto нужного API (`api/analyst/backend.proto`, `api/admin/backend.proto`) с `option (google.api.http)`, затем `make generate`.
+- Ошибки с gRPC-кодом (`InvalidArgument`, `NotFound`…) создаются через `status.Error` там, где возникают. Проверка формата запроса (обязательные поля не заданы) делается в транспорте. Ошибки бизнес-логики, а также проверки, нужные и без gRPC (фрагмент ячейки, который приходит и из Kafka), делаются в сервисе. Ошибку сервиса транспорт возвращает как есть и код ей не переставляет. Ошибка без кода считается сбоем сервиса (`Unknown`, HTTP 500). По коду её различают middleware логов (`WARNING` или `ERROR`) и консюмер (`InvalidArgument` → `MESSAGE_REJECTED`).
+- REST API не пишется отдельно: он строится из proto через grpc-gateway. Новая ручка — это rpc в proto нужного API (`api/analyst/backend.proto`, `api/admin/backend.proto`, `api/log_events/backend.proto`) с `option (google.api.http)`, затем `make generate`.
 
 ## Команды
 
@@ -185,7 +203,7 @@ internal/models/                      — доменные модели (общ�
 make check        # проверить, что собирается
 make build        # собрать образы docker compose
 make run          # поднять через docker compose: PostgreSQL, миграции, Kafka (с созданием топика), analyst-service и frontend (localhost:3000)
-make fakerun      # поднять стенд в фоне и запустить test_producer (localhost:8090) на переднем плане
+make fakerun      # то же, что make run, плюс тестовый продюсер test-producer (localhost:8090, профиль test)
 make stop         # остановить и удалить контейнеры (образы и данные БД остаются)
 make clean        # удалить всё: контейнеры, образы проекта и тома с данными БД
 make seed         # заполнить справочники тестовыми данными из test_data/ и перечитать кэш (после make run)
@@ -197,16 +215,16 @@ make generate     # перегенерировать backend/pkg/api из backen
 ## Docker
 
 - `backend/Dockerfile` — образ `analyst-service`: сборка в `golang:1.27-alpine`, бинарник запускается в `alpine`. Сгенерированный `pkg/api` берётся из репозитория, protoc в сборке не нужен.
-- `docker-compose.yaml` в корне: `postgres` (`postgres:18-alpine`), `migrations` (golang-migrate, `backend/migrations`), `kafka` (`apache/kafka`, одна нода в режиме KRaft, без тома — данные не сохраняются), `kafka-init` (создаёт топик `cell_data` на 3 партиции и завершается; автосоздание топиков выключено), `analyst-service` (порты 8080 и 8082), `frontend` (веб-интерфейс на Nginx, порт 3000). Сервисы ходят друг к другу по имени (`postgres:5432`, `kafka:9092`); с хоста Kafka доступна на `localhost:9094`. Переменные — `backend/config/docker.env`, каталог `backend/config` монтируется в `/app/config`. Данные БД — том `factory_analyst_db`; `docker compose down -v` их удаляет.
+- `docker-compose.yaml` в корне: `postgres` (`postgres:18-alpine`), `migrations` (golang-migrate, `backend/migrations`), `kafka` (`apache/kafka`, одна нода в режиме KRaft, без тома — данные не сохраняются), `kafka-init` (создаёт топик `cell_data` на 3 партиции и завершается; автосоздание топиков выключено), `analyst-service` (порты 8080 и 8082), `frontend` (веб-интерфейс на Nginx, порт 3000), `test-producer` (тестовый продюсер, порт 8090; профиль `test`, поэтому поднимается только в `make fakerun`; образ — `test_producer/Dockerfile` с контекстом из корня репозитория, что в него попадает — `test_producer/Dockerfile.dockerignore`). `make stop`, `make clean` и `make build` вызывают compose с `--profile test`, чтобы затрагивать и продюсер. Сервисы ходят друг к другу по имени (`postgres:5432`, `kafka:9092`); с хоста Kafka доступна на `localhost:9094`. Переменные — `backend/config/docker.env`, каталог `backend/config` монтируется в `/app/config`. Данные БД — том `factory_analyst_db`; `docker compose down -v` их удаляет.
 - При повышении версии Go в `go.mod` поднять тег образа в Dockerfile.
 
 ## Веб-интерфейс (`frontend/`)
 
-React + Vite + TypeScript, без роутера и UI-библиотек. `frontend/Dockerfile` собирает статику в `node:22-alpine` и отдаёт её из `nginx:alpine`. `frontend/nginx.conf` проксирует `/v1/` и `/admin/` в `analyst-service:8082`, поэтому CORS в gateway не нужен. Адрес сервиса Nginx резолвит на каждый запрос, так что он стартует и без поднятого сервиса. Для разработки: `cd frontend && npm run dev` (`localhost:3000`, Vite проксирует API на `localhost:8082`). Проверка: `npm run build` (`tsc` + сборка).
+React + Vite + TypeScript, без роутера и UI-библиотек. `frontend/Dockerfile` собирает статику в `node:22-alpine` и отдаёт её из `nginx:alpine`. `frontend/nginx.conf` проксирует `/v1/` и `/admin/` в `analyst-service:8082`, поэтому CORS в gateway не нужен, а `/producer/` — в `test-producer:8090` с отрезанием префикса (без `make fakerun` там 502). Адрес сервиса Nginx резолвит на каждый запрос, так что он стартует и без поднятого сервиса. Для разработки: `cd frontend && npm run dev` (`localhost:3000`, Vite проксирует API на `localhost:8082`, `/producer` — на `localhost:8090`). Проверка: `npm run build` (`tsc` + сборка).
 
-- Вверху горизонтальная лента экранов (`components/ScreenTabs`), список экранов — `SCREENS` в `src/App.tsx`. Экран «Ячейка» (`screens/CellScreen`) — статус по `cell_id`. Экран «Администрирование» (`screens/AdminScreen`) — лента панелей: отправка фрагмента (`/v1/analyst/cell/add`), допуски, удаление ячейки, `Reload`.
+- Вверху горизонтальная лента экранов (`components/ScreenTabs`), список экранов — `SCREENS` в `src/App.tsx`. Экран «Ячейка» (`screens/CellScreen`) — статус по `cell_id`. Экран «Журнал» (`screens/LogScreen`, части — в `screens/log/`) — журнал событий через `GetLogEventsV1`: фильтры (уровни, типы, точный `message`, период: последние 5 мин … сутки, диапазон или всё время; по умолчанию последний час, все уровни) применяются кнопкой «Показать», лента порциями по 50 подгружается автоматически при прокрутке (`IntersectionObserver`), «Обновить» перезагружает её с первой порции. Свёрнутая строка — уровень и `message`, по клику раскрываются время, тип, ID события (`log_events.id`) и атрибуты (JSON). При «последних N секундах» следующие порции запрашиваются с `last_seconds = N + секунды с первой порции`, чтобы окно не уезжало вперёд во время прокрутки (`screens/log/useLogFeed.ts`). Экран «Администрирование» (`screens/AdminScreen`) — лента панелей: отправка фрагмента (канал на выбор: напрямую `/v1/analyst/cell/add` или через Kafka — `POST /producer/send` в тестовый продюсер), допуски, удаление ячейки, `Reload`.
 - Вызовы ручек — `src/api/client.ts`, типы JSON — `src/api/types.ts`. Формат grpc-gateway: поля в camelCase, int64 строкой (ID в интерфейсе — строки, без перевода в `number`), enum по имени, ошибка — `{"code", "message"}`. Новая ручка: функция в `client.ts`, тип в `types.ts`.
-- Названия моделей и показателей интерфейс берёт из справочников через `GetTolerancesV1`, у себя их не хранит. Форма отправки ячейки предлагает только показатели с допуском у выбранной модели. Подписи статусов и форм-факторов пока зашиты в `src/api/labels.ts`; при изменении перечислений (см. DATA.md) их обновляют вместе с proto.
+- Названия моделей и показателей интерфейс берёт из справочников через `GetTolerancesV1`, у себя их не хранит. Форма отправки ячейки предлагает только показатели с допуском у выбранной модели. Подписи статусов, форм-факторов, уровней и типов событий пока зашиты в `src/api/labels.ts`; при изменении перечислений (см. DATA.md) их обновляют вместе с proto.
 - Цвета: чёрный и графитовый фон, оранжевый — акцент и «Недостаточно данных», красный — «Брак» и опасные действия, серый — «Стандарт» и второстепенный текст. Переменные — в начале `src/styles.css`.
 
 ## Конфигурация

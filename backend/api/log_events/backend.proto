@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package log_events;
+
+option go_package = "github.com/tousart/factory_analyst/pkg/api/log_events;log_events";
+
+import "google/api/annotations.proto";
+import "log_events/messages.proto";
+
+// LogEvents - API журнала событий.
+service LogEvents {
+  // GetLogEventsV1 возвращает события журнала по фильтрам, сначала новые.
+  // Порции подгружаются по курсору: next_cursor из ответа передаётся в следующий запрос.
+  rpc GetLogEventsV1(GetLogEventsV1Request) returns (GetLogEventsV1Response) {
+    option (google.api.http) = {
+      get: "/v1/log_events/get"
+    };
+  }
+}

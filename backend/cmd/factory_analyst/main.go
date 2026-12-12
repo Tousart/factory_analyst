@@ -38,7 +38,8 @@ func main() {
 	if err := server.NewServer(
 		cfg.Host(),
 		cfg.GatewayHost(),
-		a.Transports...,
+		a.Interceptors,
+		a.Transports,
 	).Run(); err != nil {
 		log.Println("Error starting app: ", err)
 	}

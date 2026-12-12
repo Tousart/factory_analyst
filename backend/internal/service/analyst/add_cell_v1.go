@@ -2,8 +2,10 @@ package analyst
 
 import (
 	"context"
-	"errors"
 	"fmt"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/tousart/factory_analyst/internal/constants/parameter_codes"
 	"github.com/tousart/factory_analyst/internal/models"
@@ -11,11 +13,10 @@ import (
 	"github.com/tousart/factory_analyst/pkg/api/sensors"
 )
 
-// ErrInvalidCellData - некорректный фрагмент данных ячейки: он отбрасывается.
-var ErrInvalidCellData = errors.New("invalid cell data")
-
 // AddCellV1 обрабатывает фрагмент данных ячейки: проверяет показатели по допускам модели,
 // сохраняет их и пересчитывает статус ячейки по всем её показателям.
+// Некорректный фрагмент (формат, неизвестная модель) - ошибка с кодом InvalidArgument.
+// После сохранения пишет в журнал DEFECT_CELL, если ячейка только что стала браком, иначе CELL_PROCESSED.
 func (s *Service) AddCellV1(ctx context.Context, data *sensors.CellData) error {
 	if err := validateCellData(data); err != nil {
 		return err
@@ -28,13 +29,19 @@ func (s *Service) AddCellV1(ctx context.Context, data *sensors.CellData) error {
 
 	measurements := checkMeasurements(data, tolerances)
 
-	return s.txManager.Do(ctx, func(ctx context.Context) error {
+	var (
+		cell models.Cell
+		// becameDefect - статус ячейки только что стал DEFECT.
+		becameDefect bool
+	)
+
+	err = s.txManager.Do(ctx, func(ctx context.Context) error {
 		stored, err := s.analystRepo.GetMeasurementChecks(ctx, data.GetCellId())
 		if err != nil {
 			return err
 		}
 
-		cell := models.Cell{
+		cell = models.Cell{
 			ID:      data.GetCellId(),
 			BatchID: data.GetBatchId(),
 			ModelID: data.GetModelId(),
@@ -42,36 +49,67 @@ func (s *Service) AddCellV1(ctx context.Context, data *sensors.CellData) error {
 		}
 
 		// Карточка записывается до показателей: на неё ссылается measurements.
-		if err := s.analystRepo.UpsertCell(ctx, cell); err != nil {
+		changed, err := s.analystRepo.UpsertCell(ctx, cell)
+		if err != nil {
 			return err
 		}
+		becameDefect = changed && cell.Status == models.CellStatusDefect
 
 		return s.analystRepo.UpsertMeasurements(ctx, cell.ID, measurements)
 	})
+	if err != nil {
+		return err
+	}
+
+	// Событие пишется после фиксации транзакции: при откате ячейка не обработана.
+	// Одно событие на фрагмент: DEFECT_CELL, если ячейка только что стала браком, иначе CELL_PROCESSED.
+	if becameDefect {
+		s.logEventSrv.LogEvent(ctx, models.EventLevelError, models.EventTypeDefectCell, "cell is defective",
+			"cell_id", cell.ID, "batch_id", cell.BatchID, "model_id", cell.ModelID,
+			"measurements", len(measurements), "out_of_tolerance", outOfTolerance(measurements))
+		return nil
+	}
+
+	s.logEventSrv.LogEvent(ctx, models.EventLevelInfo, models.EventTypeCellProcessed, "cell data processed",
+		"cell_id", cell.ID, "batch_id", cell.BatchID, "model_id", cell.ModelID,
+		"measurements", len(measurements), "status", string(cell.Status))
+
+	return nil
+}
+
+// outOfTolerance возвращает показатели фрагмента вне допуска: код -> значение.
+func outOfTolerance(measurements []models.Measurement) map[string]float64 {
+	res := make(map[string]float64)
+	for _, m := range measurements {
+		if m.InTolerance != nil && !*m.InTolerance {
+			res[string(m.Code)] = m.Value
+		}
+	}
+	return res
 }
 
 // validateCellData проверяет формат фрагмента данных ячейки.
 func validateCellData(data *sensors.CellData) error {
 	switch {
 	case data.GetCellId() == 0:
-		return fmt.Errorf("%w: cell_id is not set", ErrInvalidCellData)
+		return status.Error(codes.InvalidArgument, "invalid cell data: cell_id is not set")
 	case data.GetBatchId() == 0:
-		return fmt.Errorf("%w: batch_id is not set", ErrInvalidCellData)
+		return status.Error(codes.InvalidArgument, "invalid cell data: batch_id is not set")
 	case data.GetModelId() == 0:
-		return fmt.Errorf("%w: model_id is not set", ErrInvalidCellData)
+		return status.Error(codes.InvalidArgument, "invalid cell data: model_id is not set")
 	case data.GetSendTime() == nil:
-		return fmt.Errorf("%w: send_time is not set", ErrInvalidCellData)
+		return status.Error(codes.InvalidArgument, "invalid cell data: send_time is not set")
 	case len(data.GetMeasurements()) == 0:
-		return fmt.Errorf("%w: no measurements", ErrInvalidCellData)
+		return status.Error(codes.InvalidArgument, "invalid cell data: no measurements")
 	}
 
 	seen := make(map[sensors.ParameterCode]struct{}, len(data.GetMeasurements()))
 	for _, m := range data.GetMeasurements() {
 		if _, ok := parameter_codes.ParameterCodeProtoToModel[m.GetCode()]; !ok {
-			return fmt.Errorf("%w: unknown parameter code %s", ErrInvalidCellData, m.GetCode())
+			return status.Errorf(codes.InvalidArgument, "invalid cell data: unknown parameter code %s", m.GetCode())
 		}
 		if _, ok := seen[m.GetCode()]; ok {
-			return fmt.Errorf("%w: duplicate parameter code %s", ErrInvalidCellData, m.GetCode())
+			return status.Errorf(codes.InvalidArgument, "invalid cell data: duplicate parameter code %s", m.GetCode())
 		}
 		seen[m.GetCode()] = struct{}{}
 	}
@@ -90,7 +128,7 @@ func (s *Service) modelTolerances(
 	}
 
 	if len(resp.GetModels()) == 0 {
-		return nil, fmt.Errorf("unknown model %d: %w", modelID, ErrInvalidCellData)
+		return nil, status.Errorf(codes.InvalidArgument, "invalid cell data: unknown model %d", modelID)
 	}
 
 	tolerances := resp.GetModels()[0].GetTolerances()
