@@ -135,16 +135,16 @@ Kafka используется только на входе. Решение о �
 
 Модели ячеек и их допуски (`cell_models`, `tolerances`) хранятся в БД, а сервис держит их копию в памяти. Чтение из БД — `internal/repository/admin/postgres.Repository`, кэш — `internal/repository/admin/cache.Cache`. Сервис `admin` видит их через два интерфейса, `AdminRepository` и `AdminCache`, и сам заполняет кэш в `Reload`. Источник истины — БД, кэш только для чтения.
 
-- Кэш хранит данные в том виде, в каком их отдают: `model_id → []Tolerance`, у допуска код показателя, а не `parameter_id` (код подставляется JOIN-ом с `parameters` при загрузке). `Cache.Tolerances(modelIDs)` отдаёт допуски по списку моделей, пустой список — все модели.
+- Кэш хранит данные в том виде, в каком их отдают: `model_id → CellModelWithTolerances` (ID и название модели, её допуски). У допуска код, название и единица показателя, а не `parameter_id`: они подставляются JOIN-ом с `parameters` при загрузке. Допуски по моделям раскладывает репозиторий в `LoadReference`, поэтому в `models.Tolerance` нет `model_id`. `Cache.Tolerances(modelIDs)` отдаёт модели с допусками по списку ID, пустой список — все модели.
 - Кэш заполняется при старте (`app.NewApp` вызывает `Reload`). Если справочники не загрузились, сервис не стартует.
 - `Admin.Reload` (`POST /admin/reload`) перечитывает справочники одной read-only транзакцией и подменяет мапы целиком под `RWMutex`. Если чтение из БД не удалось, кэш остаётся прежним.
 - Соответствие `parameters.code` и `sensors.ParameterCode` — явная мапа `ParameterCodeModelToProto` в `internal/constants/parameter_codes`. Новый показатель: значение в enum, строка в мапе, строка в `parameters`.
-- `Admin.GetTolerancesV1` (`GET /v1/admin/tolerances/get`) отдаёт допуски моделей из кэша.
+- `Admin.GetTolerancesV1` (`GET /v1/admin/tolerances/get`) отдаёт допуски моделей из кэша вместе с названием модели и названием и единицей каждого показателя. Эти тексты интерфейс берёт из ответа, а не хранит у себя.
 - `Admin.DeleteCellV1` (`POST /v1/admin/cell/delete`, тело `{"cell_id": …}`) — ручка для тестирования без бизнес-логики: удаляет карточку из `cells`, показатели из `measurements` удаляются каскадом FK. Журнал событий и алерты не трогает. Несуществующая ячейка — не ошибка.
 - Ручки `admin` для изменения справочников (добавить модель, показатель, допуск) после записи в БД должны вызывать `Reload`.
 - Кэш локален для экземпляра сервиса: при нескольких экземплярах `Reload` нужно вызвать на каждом.
 
-Код сервиса лежит в `backend/` (там же `go.mod`), в корне репозитория остаются `Makefile`, `schemas/` (модели), `docs/` (документация), `test_data/` (тестовые справочные данные для `make seed`), `test_producer/` (тестовый HTTP-сервис: `POST localhost:8090/send` с `CellData` в JSON пишет сообщение в топик; отдельный Go-модуль, `sensors` берёт из `backend` через `replace`, запуск `cd test_producer && go run .`) и этот файл. Пути ниже указаны относительно `backend/`.
+Код сервиса лежит в `backend/` (там же `go.mod`), в корне репозитория остаются `Makefile`, `schemas/` (модели), `docs/` (документация), `test_data/` (тестовые справочные данные для `make seed`), `frontend/` (веб-интерфейс, см. ниже), `test_producer/` (тестовый HTTP-сервис: `POST localhost:8090/send` с `CellData` в JSON пишет сообщение в топик; отдельный Go-модуль, `sensors` берёт из `backend` через `replace`, запуск `cd test_producer && go run .`) и этот файл. Пути ниже указаны относительно `backend/`.
 
 ```
 cmd/factory_analyst/main.go   — точка входа: загрузка конфига, запуск сервера
@@ -184,7 +184,7 @@ internal/models/                      — доменные модели (общ�
 ```bash
 make check        # проверить, что собирается
 make build        # собрать образы docker compose
-make run          # поднять через docker compose: PostgreSQL, миграции, Kafka (с созданием топика) и analyst-service
+make run          # поднять через docker compose: PostgreSQL, миграции, Kafka (с созданием топика), analyst-service и frontend (localhost:3000)
 make fakerun      # поднять стенд в фоне и запустить test_producer (localhost:8090) на переднем плане
 make stop         # остановить и удалить контейнеры (образы и данные БД остаются)
 make clean        # удалить всё: контейнеры, образы проекта и тома с данными БД
@@ -197,8 +197,17 @@ make generate     # перегенерировать backend/pkg/api из backen
 ## Docker
 
 - `backend/Dockerfile` — образ `analyst-service`: сборка в `golang:1.27-alpine`, бинарник запускается в `alpine`. Сгенерированный `pkg/api` берётся из репозитория, protoc в сборке не нужен.
-- `docker-compose.yaml` в корне: `postgres` (`postgres:18-alpine`), `migrations` (golang-migrate, `backend/migrations`), `kafka` (`apache/kafka`, одна нода в режиме KRaft, без тома — данные не сохраняются), `kafka-init` (создаёт топик `cell_data` на 3 партиции и завершается; автосоздание топиков выключено), `analyst-service` (порты 8080 и 8082). Сервисы ходят друг к другу по имени (`postgres:5432`, `kafka:9092`); с хоста Kafka доступна на `localhost:9094`. Переменные — `backend/config/docker.env`, каталог `backend/config` монтируется в `/app/config`. Данные БД — том `factory_analyst_db`; `docker compose down -v` их удаляет.
+- `docker-compose.yaml` в корне: `postgres` (`postgres:18-alpine`), `migrations` (golang-migrate, `backend/migrations`), `kafka` (`apache/kafka`, одна нода в режиме KRaft, без тома — данные не сохраняются), `kafka-init` (создаёт топик `cell_data` на 3 партиции и завершается; автосоздание топиков выключено), `analyst-service` (порты 8080 и 8082), `frontend` (веб-интерфейс на Nginx, порт 3000). Сервисы ходят друг к другу по имени (`postgres:5432`, `kafka:9092`); с хоста Kafka доступна на `localhost:9094`. Переменные — `backend/config/docker.env`, каталог `backend/config` монтируется в `/app/config`. Данные БД — том `factory_analyst_db`; `docker compose down -v` их удаляет.
 - При повышении версии Go в `go.mod` поднять тег образа в Dockerfile.
+
+## Веб-интерфейс (`frontend/`)
+
+React + Vite + TypeScript, без роутера и UI-библиотек. `frontend/Dockerfile` собирает статику в `node:22-alpine` и отдаёт её из `nginx:alpine`. `frontend/nginx.conf` проксирует `/v1/` и `/admin/` в `analyst-service:8082`, поэтому CORS в gateway не нужен. Адрес сервиса Nginx резолвит на каждый запрос, так что он стартует и без поднятого сервиса. Для разработки: `cd frontend && npm run dev` (`localhost:3000`, Vite проксирует API на `localhost:8082`). Проверка: `npm run build` (`tsc` + сборка).
+
+- Вверху горизонтальная лента экранов (`components/ScreenTabs`), список экранов — `SCREENS` в `src/App.tsx`. Экран «Ячейка» (`screens/CellScreen`) — статус по `cell_id`. Экран «Администрирование» (`screens/AdminScreen`) — лента панелей: отправка фрагмента (`/v1/analyst/cell/add`), допуски, удаление ячейки, `Reload`.
+- Вызовы ручек — `src/api/client.ts`, типы JSON — `src/api/types.ts`. Формат grpc-gateway: поля в camelCase, int64 строкой (ID в интерфейсе — строки, без перевода в `number`), enum по имени, ошибка — `{"code", "message"}`. Новая ручка: функция в `client.ts`, тип в `types.ts`.
+- Названия моделей и показателей интерфейс берёт из справочников через `GetTolerancesV1`, у себя их не хранит. Форма отправки ячейки предлагает только показатели с допуском у выбранной модели. Подписи статусов и форм-факторов пока зашиты в `src/api/labels.ts`; при изменении перечислений (см. DATA.md) их обновляют вместе с proto.
+- Цвета: чёрный и графитовый фон, оранжевый — акцент и «Недостаточно данных», красный — «Брак» и опасные действия, серый — «Стандарт» и второстепенный текст. Переменные — в начале `src/styles.css`.
 
 ## Конфигурация
 

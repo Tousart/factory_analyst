@@ -162,7 +162,9 @@ type GetTolerancesV1Response_Model struct {
 	// ID модели.
 	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Допуски для каждого параметра.
-	Tolerances    []*GetTolerancesV1Response_Model_Tolerance `protobuf:"bytes,2,rep,name=tolerances,proto3" json:"tolerances,omitempty"`
+	Tolerances []*GetTolerancesV1Response_Model_Tolerance `protobuf:"bytes,2,rep,name=tolerances,proto3" json:"tolerances,omitempty"`
+	// Название модели из справочника cell_models.
+	Name          string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -211,6 +213,13 @@ func (x *GetTolerancesV1Response_Model) GetTolerances() []*GetTolerancesV1Respon
 	return nil
 }
 
+func (x *GetTolerancesV1Response_Model) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type GetTolerancesV1Response_Model_Tolerance struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Код параметра.
@@ -218,7 +227,11 @@ type GetTolerancesV1Response_Model_Tolerance struct {
 	// Максимальное значение допуска. Не задано - границы нет.
 	MaxValue *float64 `protobuf:"fixed64,2,opt,name=max_value,json=maxValue,proto3,oneof" json:"max_value,omitempty"`
 	// Минимальное значение допуска. Не задано - границы нет.
-	MinValue      *float64 `protobuf:"fixed64,3,opt,name=min_value,json=minValue,proto3,oneof" json:"min_value,omitempty"`
+	MinValue *float64 `protobuf:"fixed64,3,opt,name=min_value,json=minValue,proto3,oneof" json:"min_value,omitempty"`
+	// Название показателя из справочника parameters.
+	Name string `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
+	// Единица измерения показателя из справочника parameters.
+	Unit          string `protobuf:"bytes,6,opt,name=unit,proto3" json:"unit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -274,24 +287,41 @@ func (x *GetTolerancesV1Response_Model_Tolerance) GetMinValue() float64 {
 	return 0
 }
 
+func (x *GetTolerancesV1Response_Model_Tolerance) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *GetTolerancesV1Response_Model_Tolerance) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
 var File_admin_messages_proto protoreflect.FileDescriptor
 
 const file_admin_messages_proto_rawDesc = "" +
 	"\n" +
 	"\x14admin/messages.proto\x12\x05admin\x1a\x17sensors/cell_data.proto\"5\n" +
 	"\x16GetTolerancesV1Request\x12\x1b\n" +
-	"\tmodel_ids\x18\x01 \x03(\x03R\bmodelIds\"\xee\x02\n" +
+	"\tmodel_ids\x18\x01 \x03(\x03R\bmodelIds\"\xaa\x03\n" +
 	"\x17GetTolerancesV1Response\x12<\n" +
-	"\x06models\x18\x01 \x03(\v2$.admin.GetTolerancesV1Response.ModelR\x06models\x1a\x94\x02\n" +
+	"\x06models\x18\x01 \x03(\v2$.admin.GetTolerancesV1Response.ModelR\x06models\x1a\xd0\x02\n" +
 	"\x05Model\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12N\n" +
 	"\n" +
 	"tolerances\x18\x02 \x03(\v2..admin.GetTolerancesV1Response.Model.ToleranceR\n" +
-	"tolerances\x1a\xaa\x01\n" +
+	"tolerances\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x1a\xd2\x01\n" +
 	"\tTolerance\x12*\n" +
 	"\x04code\x18\x01 \x01(\x0e2\x16.sensors.ParameterCodeR\x04code\x12 \n" +
 	"\tmax_value\x18\x02 \x01(\x01H\x00R\bmaxValue\x88\x01\x01\x12 \n" +
-	"\tmin_value\x18\x03 \x01(\x01H\x01R\bminValue\x88\x01\x01B\f\n" +
+	"\tmin_value\x18\x03 \x01(\x01H\x01R\bminValue\x88\x01\x01\x12\x12\n" +
+	"\x04name\x18\x05 \x01(\tR\x04name\x12\x12\n" +
+	"\x04unit\x18\x06 \x01(\tR\x04unitB\f\n" +
 	"\n" +
 	"_max_valueB\f\n" +
 	"\n" +

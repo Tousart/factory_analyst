@@ -31,6 +31,6 @@ type AdminRepository interface {
 type AdminCache interface {
 	// Replace перезаписывает кэш справочников.
 	Replace(ref models.Reference)
-	// Tolerances возвращает допуски моделей: model_id → допуски.
-	Tolerances(modelIDs []int64) map[int64][]models.Tolerance
+	// Tolerances возвращает модели с допусками: model_id → модель.
+	Tolerances(modelIDs []int64) map[int64]models.CellModelWithTolerances
 }

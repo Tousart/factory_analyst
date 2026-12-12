@@ -19,6 +19,17 @@ services:
       kafka-init:
         condition: service_completed_successfully
 
+  # Веб-интерфейс: статика на Nginx, запросы /v1 и /admin проксируются в analyst-service:8082.
+  frontend:
+    container_name: frontend
+    build:
+      context: ./frontend
+      dockerfile: ./Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - analyst-service
+
   postgres:
     image: postgres:18-alpine
     container_name: postgres

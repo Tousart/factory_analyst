@@ -39,15 +39,23 @@ const (
 )
 
 // Tolerance - допуск параметра для модели ячейки.
+// Name и Unit - название и единица показателя из справочника parameters.
 type Tolerance struct {
-	ModelID int64         `db:"model_id"`
-	Code    ParameterCode `db:"code"`
-	Min     *float64      `db:"min_value"`
-	Max     *float64      `db:"max_value"`
+	Code ParameterCode
+	Name string
+	Unit string
+	Min  *float64
+	Max  *float64
+}
+
+// CellModelWithTolerances - модель ячейки вместе с её допусками.
+type CellModelWithTolerances struct {
+	ID         int64
+	Name       string
+	Tolerances []Tolerance
 }
 
 // Reference - снимок справочников, который загружается в кэш.
 type Reference struct {
-	Models     []CellModel
-	Tolerances []Tolerance
+	Models []CellModelWithTolerances
 }

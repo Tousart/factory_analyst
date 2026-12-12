@@ -1,0 +1,17 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+// Адрес grpc-gateway сервиса для запуска на машине разработчика (npm run dev).
+// В Docker запросы к API проксирует Nginx (nginx.conf).
+const gateway = 'http://localhost:8082'
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 3000,
+    proxy: {
+      '/v1': gateway,
+      '/admin': gateway,
+    },
+  },
+})
