@@ -89,4 +89,8 @@ enum EventType {
   EVENT_TYPE_MESSAGE_REJECTED = 7;
   // Фрагмент ячейки не обработан из-за сбоя.
   EVENT_TYPE_CELL_PROCESSING_FAILED = 8;
+  // Фрагмент ячейки обработан: показатели сохранены, статус пересчитан.
+  EVENT_TYPE_CELL_PROCESSED = 9;
+  // Ячейка стала браком.
+  EVENT_TYPE_DEFECT_CELL = 10;
 }

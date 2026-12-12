@@ -22,11 +22,6 @@ func (s *Service) LogEvent(ctx context.Context, level models.EventLevel, eventTy
 		_ = s.stdout.Handler().Handle(ctx, out)
 	}
 
-	// TODO: на время разработки события INFO в БД не сохраняются, только выводятся в stdout.
-	if level == models.EventLevelInfo {
-		return
-	}
-
 	record := slog.NewRecord(now, slogLevel(level), message, 0)
 	record.Add(kvs...)
 

@@ -29,6 +29,8 @@ var EventTypeModelToProto = map[models.EventType]pb.EventType{
 	models.EventTypeKafkaCommitFailed:    pb.EventType_EVENT_TYPE_KAFKA_COMMIT_FAILED,
 	models.EventTypeMessageRejected:      pb.EventType_EVENT_TYPE_MESSAGE_REJECTED,
 	models.EventTypeCellProcessingFailed: pb.EventType_EVENT_TYPE_CELL_PROCESSING_FAILED,
+	models.EventTypeCellProcessed:        pb.EventType_EVENT_TYPE_CELL_PROCESSED,
+	models.EventTypeDefectCell:           pb.EventType_EVENT_TYPE_DEFECT_CELL,
 }
 
 // EventTypeProtoToModel - тип события из БД по типу из прото.
@@ -41,4 +43,6 @@ var EventTypeProtoToModel = map[pb.EventType]models.EventType{
 	pb.EventType_EVENT_TYPE_KAFKA_COMMIT_FAILED:    models.EventTypeKafkaCommitFailed,
 	pb.EventType_EVENT_TYPE_MESSAGE_REJECTED:       models.EventTypeMessageRejected,
 	pb.EventType_EVENT_TYPE_CELL_PROCESSING_FAILED: models.EventTypeCellProcessingFailed,
+	pb.EventType_EVENT_TYPE_CELL_PROCESSED:         models.EventTypeCellProcessed,
+	pb.EventType_EVENT_TYPE_DEFECT_CELL:            models.EventTypeDefectCell,
 }

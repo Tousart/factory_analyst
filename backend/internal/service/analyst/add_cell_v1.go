@@ -16,6 +16,7 @@ import (
 // AddCellV1 обрабатывает фрагмент данных ячейки: проверяет показатели по допускам модели,
 // сохраняет их и пересчитывает статус ячейки по всем её показателям.
 // Некорректный фрагмент (формат, неизвестная модель) - ошибка с кодом InvalidArgument.
+// После сохранения пишет в журнал DEFECT_CELL, если ячейка только что стала браком, иначе CELL_PROCESSED.
 func (s *Service) AddCellV1(ctx context.Context, data *sensors.CellData) error {
 	if err := validateCellData(data); err != nil {
 		return err
@@ -28,13 +29,19 @@ func (s *Service) AddCellV1(ctx context.Context, data *sensors.CellData) error {
 
 	measurements := checkMeasurements(data, tolerances)
 
-	return s.txManager.Do(ctx, func(ctx context.Context) error {
+	var (
+		cell models.Cell
+		// becameDefect - статус ячейки только что стал DEFECT.
+		becameDefect bool
+	)
+
+	err = s.txManager.Do(ctx, func(ctx context.Context) error {
 		stored, err := s.analystRepo.GetMeasurementChecks(ctx, data.GetCellId())
 		if err != nil {
 			return err
 		}
 
-		cell := models.Cell{
+		cell = models.Cell{
 			ID:      data.GetCellId(),
 			BatchID: data.GetBatchId(),
 			ModelID: data.GetModelId(),
@@ -42,12 +49,43 @@ func (s *Service) AddCellV1(ctx context.Context, data *sensors.CellData) error {
 		}
 
 		// Карточка записывается до показателей: на неё ссылается measurements.
-		if err := s.analystRepo.UpsertCell(ctx, cell); err != nil {
+		changed, err := s.analystRepo.UpsertCell(ctx, cell)
+		if err != nil {
 			return err
 		}
+		becameDefect = changed && cell.Status == models.CellStatusDefect
 
 		return s.analystRepo.UpsertMeasurements(ctx, cell.ID, measurements)
 	})
+	if err != nil {
+		return err
+	}
+
+	// Событие пишется после фиксации транзакции: при откате ячейка не обработана.
+	// Одно событие на фрагмент: DEFECT_CELL, если ячейка только что стала браком, иначе CELL_PROCESSED.
+	if becameDefect {
+		s.logEventSrv.LogEvent(ctx, models.EventLevelError, models.EventTypeDefectCell, "cell is defective",
+			"cell_id", cell.ID, "batch_id", cell.BatchID, "model_id", cell.ModelID,
+			"measurements", len(measurements), "out_of_tolerance", outOfTolerance(measurements))
+		return nil
+	}
+
+	s.logEventSrv.LogEvent(ctx, models.EventLevelInfo, models.EventTypeCellProcessed, "cell data processed",
+		"cell_id", cell.ID, "batch_id", cell.BatchID, "model_id", cell.ModelID,
+		"measurements", len(measurements), "status", string(cell.Status))
+
+	return nil
+}
+
+// outOfTolerance возвращает показатели фрагмента вне допуска: код -> значение.
+func outOfTolerance(measurements []models.Measurement) map[string]float64 {
+	res := make(map[string]float64)
+	for _, m := range measurements {
+		if m.InTolerance != nil && !*m.InTolerance {
+			res[string(m.Code)] = m.Value
+		}
+	}
+	return res
 }
 
 // validateCellData проверяет формат фрагмента данных ячейки.

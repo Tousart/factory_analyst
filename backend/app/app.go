@@ -140,11 +140,12 @@ func (app *App) initMiddleware() {
 
 func (app *App) initService() {
 	adminSrv := sadmin.NewService(app.repository.adminRepo, app.repository.adminCache)
+	logEventSrv := slogevent.NewService(app.repository.logEventsRepo, slog.New(slog.NewTextHandler(os.Stdout, nil)))
 
 	app.service = service{
-		analystSrv:  sanalyst.NewService(app.repository.analystRepo, adminSrv, app.repository.txManager),
+		analystSrv:  sanalyst.NewService(app.repository.analystRepo, adminSrv, logEventSrv, app.repository.txManager),
 		adminSrv:    adminSrv,
-		logEventSrv: slogevent.NewService(app.repository.logEventsRepo, slog.New(slog.NewTextHandler(os.Stdout, nil))),
+		logEventSrv: logEventSrv,
 	}
 }
 

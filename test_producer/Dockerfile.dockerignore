@@ -1,0 +1,8 @@
+# Контекст сборки test_producer/Dockerfile - корень репозитория. В него попадает только то, что нужно для go build.
+*
+!test_producer/go.mod
+!test_producer/go.sum
+!test_producer/*.go
+!backend/go.mod
+!backend/go.sum
+!backend/pkg/api/

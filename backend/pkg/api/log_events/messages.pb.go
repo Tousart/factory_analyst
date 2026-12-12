@@ -100,20 +100,26 @@ const (
 	EventType_EVENT_TYPE_MESSAGE_REJECTED EventType = 7
 	// Фрагмент ячейки не обработан из-за сбоя.
 	EventType_EVENT_TYPE_CELL_PROCESSING_FAILED EventType = 8
+	// Фрагмент ячейки обработан: показатели сохранены, статус пересчитан.
+	EventType_EVENT_TYPE_CELL_PROCESSED EventType = 9
+	// Ячейка стала браком.
+	EventType_EVENT_TYPE_DEFECT_CELL EventType = 10
 )
 
 // Enum value maps for EventType.
 var (
 	EventType_name = map[int32]string{
-		0: "EVENT_TYPE_UNSPECIFIED",
-		1: "EVENT_TYPE_GRPC_REQUEST",
-		2: "EVENT_TYPE_GRPC_REQUEST_FAILED",
-		3: "EVENT_TYPE_KAFKA_CONSUMER_STARTED",
-		4: "EVENT_TYPE_KAFKA_CONSUMER_STOPPED",
-		5: "EVENT_TYPE_KAFKA_FETCH_FAILED",
-		6: "EVENT_TYPE_KAFKA_COMMIT_FAILED",
-		7: "EVENT_TYPE_MESSAGE_REJECTED",
-		8: "EVENT_TYPE_CELL_PROCESSING_FAILED",
+		0:  "EVENT_TYPE_UNSPECIFIED",
+		1:  "EVENT_TYPE_GRPC_REQUEST",
+		2:  "EVENT_TYPE_GRPC_REQUEST_FAILED",
+		3:  "EVENT_TYPE_KAFKA_CONSUMER_STARTED",
+		4:  "EVENT_TYPE_KAFKA_CONSUMER_STOPPED",
+		5:  "EVENT_TYPE_KAFKA_FETCH_FAILED",
+		6:  "EVENT_TYPE_KAFKA_COMMIT_FAILED",
+		7:  "EVENT_TYPE_MESSAGE_REJECTED",
+		8:  "EVENT_TYPE_CELL_PROCESSING_FAILED",
+		9:  "EVENT_TYPE_CELL_PROCESSED",
+		10: "EVENT_TYPE_DEFECT_CELL",
 	}
 	EventType_value = map[string]int32{
 		"EVENT_TYPE_UNSPECIFIED":            0,
@@ -125,6 +131,8 @@ var (
 		"EVENT_TYPE_KAFKA_COMMIT_FAILED":    6,
 		"EVENT_TYPE_MESSAGE_REJECTED":       7,
 		"EVENT_TYPE_CELL_PROCESSING_FAILED": 8,
+		"EVENT_TYPE_CELL_PROCESSED":         9,
+		"EVENT_TYPE_DEFECT_CELL":            10,
 	}
 )
 
@@ -528,7 +536,7 @@ const file_log_events_messages_proto_rawDesc = "" +
 	"\x17EVENT_LEVEL_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10EVENT_LEVEL_INFO\x10\x01\x12\x17\n" +
 	"\x13EVENT_LEVEL_WARNING\x10\x02\x12\x15\n" +
-	"\x11EVENT_LEVEL_ERROR\x10\x03*\xc5\x02\n" +
+	"\x11EVENT_LEVEL_ERROR\x10\x03*\x80\x03\n" +
 	"\tEventType\x12\x1a\n" +
 	"\x16EVENT_TYPE_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17EVENT_TYPE_GRPC_REQUEST\x10\x01\x12\"\n" +
@@ -538,7 +546,10 @@ const file_log_events_messages_proto_rawDesc = "" +
 	"\x1dEVENT_TYPE_KAFKA_FETCH_FAILED\x10\x05\x12\"\n" +
 	"\x1eEVENT_TYPE_KAFKA_COMMIT_FAILED\x10\x06\x12\x1f\n" +
 	"\x1bEVENT_TYPE_MESSAGE_REJECTED\x10\a\x12%\n" +
-	"!EVENT_TYPE_CELL_PROCESSING_FAILED\x10\bBBZ@github.com/tousart/factory_analyst/pkg/api/log_events;log_eventsb\x06proto3"
+	"!EVENT_TYPE_CELL_PROCESSING_FAILED\x10\b\x12\x1d\n" +
+	"\x19EVENT_TYPE_CELL_PROCESSED\x10\t\x12\x1a\n" +
+	"\x16EVENT_TYPE_DEFECT_CELL\x10\n" +
+	"BBZ@github.com/tousart/factory_analyst/pkg/api/log_events;log_eventsb\x06proto3"
 
 var (
 	file_log_events_messages_proto_rawDescOnce sync.Once

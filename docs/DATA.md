@@ -56,7 +56,7 @@ Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), испо
 
 ## `event_level` — уровень записи в журнале событий
 
-БД: `log_events.event_level`. Go: `models.EventLevel`. Proto: `log_events.EventLevel` (`EVENT_LEVEL_<значение>`), соответствие — мапы в `internal/constants/log_events`. Пока в БД пишутся только `WARNING` и `ERROR`, `INFO` выводится только в stdout.
+БД: `log_events.event_level`. Go: `models.EventLevel`. Proto: `log_events.EventLevel` (`EVENT_LEVEL_<значение>`), соответствие — мапы в `internal/constants/log_events`.
 
 | Значение | Смысл |
 |---|---|
@@ -78,3 +78,5 @@ Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), испо
 | `KAFKA_COMMIT_FAILED` | `ERROR` | ошибка коммита офсетов |
 | `MESSAGE_REJECTED` | `WARNING` | некорректное сообщение с данными ячейки отброшено |
 | `CELL_PROCESSING_FAILED` | `ERROR` | фрагмент ячейки не обработан из-за сбоя (например, ошибки БД) |
+| `CELL_PROCESSED` | `INFO` | фрагмент ячейки обработан: показатели сохранены, статус пересчитан, ячейка не стала браком (атрибуты: `cell_id`, `batch_id`, `model_id`, `measurements` — число показателей, `status`) |
+| `DEFECT_CELL` | `ERROR` | фрагмент обработан, и ячейка стала браком — пишется один раз, при переходе статуса в `DEFECT`, вместо `CELL_PROCESSED` (атрибуты: `cell_id`, `batch_id`, `model_id`, `measurements`, `out_of_tolerance` — показатели фрагмента вне допуска, код → значение) |

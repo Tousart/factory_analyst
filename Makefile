@@ -22,24 +22,22 @@ check:
 	cd $(BACKEND)/cmd/factory_analyst && go build && go clean
 
 build:
-	docker compose build
+	docker compose --profile test build
 
 run:
 	docker compose up --build
 
-# Поднять стенд в фоне (дождавшись готовности контейнеров) и запустить тестовый продюсер
-# test_producer на переднем плане. После Ctrl+C стенд остаётся запущенным: make stop.
+# Поднять стенд вместе с тестовым продюсером test-producer (профиль test, localhost:8090).
 fakerun:
-	docker compose up --build -d --wait
-	cd $(CURDIR)/test_producer && go run .
+	docker compose --profile test up --build
 
 # Остановить и удалить контейнеры. Образы и данные БД (том) остаются.
 stop:
-	docker compose down
+	docker compose --profile test down
 
 # Удалить всё: контейнеры, все образы проекта (в том числе postgres и migrate) и тома с данными БД.
 clean:
-	docker compose down --rmi all --volumes --remove-orphans
+	docker compose --profile test down --rmi all --volumes --remove-orphans
 
 # Заполнить справочники тестовыми данными из test_data (контейнеры должны быть запущены, `make run`)
 # и перечитать кэш справочников сервиса. Обе команды выполняются внутри контейнеров (Linux),

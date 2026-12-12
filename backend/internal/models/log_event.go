@@ -43,6 +43,11 @@ const (
 	// EventTypeKafkaCommitFailed - ошибка коммита офсетов.
 	EventTypeKafkaCommitFailed EventType = "KAFKA_COMMIT_FAILED"
 
+	// EventTypeCellProcessed - фрагмент ячейки обработан: показатели сохранены, статус пересчитан.
+	EventTypeCellProcessed EventType = "CELL_PROCESSED"
+	// EventTypeDefectCell - ячейка стала браком: показатель фрагмента вне допуска.
+	EventTypeDefectCell EventType = "DEFECT_CELL"
+
 	// EventTypeMessageRejected - некорректное сообщение с данными ячейки отброшено.
 	EventTypeMessageRejected EventType = "MESSAGE_REJECTED"
 	// EventTypeCellProcessingFailed - фрагмент ячейки не обработан из-за сбоя (например, ошибки БД).

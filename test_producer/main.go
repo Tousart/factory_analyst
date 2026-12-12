@@ -1,6 +1,10 @@
 // test_producer — тестовый HTTP-сервис: принимает CellData в JSON и пишет его в топик данных датчиков.
 //
-// Запуск (Kafka из docker-compose должна быть поднята):
+// Запуск в составе стенда (контейнер test-producer, профиль test в docker-compose):
+//
+//	make fakerun
+//
+// Или на хосте (Kafka из docker-compose должна быть поднята):
 //
 //	cd test_producer && go run .
 //

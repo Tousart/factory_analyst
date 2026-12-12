@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { addCell, getTolerances } from '../../api/client'
+import { addCell, getTolerances, sendCellToKafka } from '../../api/client'
 import { CELL_TYPE_LABELS } from '../../api/labels'
 import type { CellData, CellType, ModelTolerances, ParameterCode } from '../../api/types'
 import { Notice } from '../../components/Notice'
@@ -34,6 +34,31 @@ function parseValue(value: string): number | null {
   return Number.isFinite(n) ? n : null
 }
 
+// Канал отправки: напрямую в ручку сервиса или через Kafka (тестовый продюсер).
+type Channel = 'direct' | 'kafka'
+
+const CHANNELS: Record<Channel, { title: string; endpoint: string; description: string }> = {
+  direct: {
+    title: 'Напрямую в сервис',
+    endpoint: 'POST /v1/analyst/cell/add',
+    description:
+      'Фрагмент данных ячейки в обход Kafka: сервис проверяет показатели по допускам модели, сохраняет их в карточку и пересчитывает статус. Статус после отправки — на экране «Ячейка».',
+  },
+  kafka: {
+    title: 'Через Kafka',
+    endpoint: 'POST /producer/send → топик cell_data',
+    description:
+      'Фрагмент уходит через тестовый продюсер в топик cell_data, сервис читает его консюмером. Продюсер поднимается командой make fakerun. Результат обработки — на экранах «Ячейка» и «Журнал».',
+  },
+}
+
+// Отправляет фрагмент выбранным каналом. Для Kafka возвращает, куда записано сообщение.
+async function sendCell(channel: Channel, cellData: CellData): Promise<string> {
+  if (channel === 'kafka') return sendCellToKafka(cellData)
+  await addCell(cellData)
+  return ''
+}
+
 let nextRowKey = 1
 const newRow = (): Row => ({ key: nextRowKey++, code: '', value: '' })
 
@@ -44,8 +69,9 @@ export function SendCellPanel() {
   const [modelState, setModelState] = useState<ModelState>({ kind: 'idle' })
   const [type, setType] = useState<CellType>('CELL_TYPE_CYLINDRICAL')
   const [rows, setRows] = useState<Row[]>(() => [newRow()])
-  const [sentId, setSentId] = useState('')
-  const { run, pending, done, error } = useAction(addCell)
+  const [channel, setChannel] = useState<Channel>('direct')
+  const [sent, setSent] = useState<{ cellId: string; channel: Channel }>({ cellId: '', channel: 'direct' })
+  const { run, pending, done, result, error } = useAction(sendCell)
 
   // Показатели формы — контролируемые показатели модели, их названия приходят из справочника.
   useEffect(() => {
@@ -104,18 +130,35 @@ export function SendCellPanel() {
       sendTime: new Date().toISOString(),
       measurements: rows.map((r) => ({ code: r.code as ParameterCode, value: parseValue(r.value)! })),
     }
-    setSentId(cellId)
-    run(cellData)
+    setSent({ cellId, channel })
+    run(channel, cellData)
   }
 
   return (
     <Panel
       index="01"
       title="Отправка ячейки"
-      endpoint="POST /v1/analyst/cell/add"
-      description="Фрагмент данных ячейки в обход Kafka: сервис проверяет показатели по допускам модели, сохраняет их в карточку и пересчитывает статус. Статус после отправки — на экране «Ячейка»."
+      endpoint={CHANNELS[channel].endpoint}
+      description={CHANNELS[channel].description}
     >
       <form onSubmit={onSubmit}>
+        <div className="field channel">
+          <span className="field__label">Канал</span>
+          <div className="chips">
+            {(Object.keys(CHANNELS) as Channel[]).map((c) => (
+              <button
+                key={c}
+                type="button"
+                className={`chip${c === channel ? ' chip--on' : ''}`}
+                aria-pressed={c === channel}
+                onClick={() => setChannel(c)}
+              >
+                {CHANNELS[c].title}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="grid">
           <label className="field">
             <span className="field__label">cell_id</span>
@@ -201,7 +244,13 @@ export function SendCellPanel() {
         )}
       </form>
       {error && <Notice kind="error">{error}</Notice>}
-      {done && <Notice kind="ok">{`Фрагмент ячейки #${sentId} принят.`}</Notice>}
+      {done && (
+        <Notice kind="ok">
+          {sent.channel === 'kafka'
+            ? `Фрагмент ячейки #${sent.cellId} отправлен в Kafka (${result}). Результат обработки — на экранах «Ячейка» и «Журнал».`
+            : `Фрагмент ячейки #${sent.cellId} принят.`}
+        </Notice>
+      )}
     </Panel>
   )
 }
