@@ -101,7 +101,7 @@ Kafka используется только на входе. Решение о �
 
 ### Схема БД
 
-Миграции — `backend/migrations/` (по одной на таблицу, `0001` — все enum-ы). Миграции создают только структуру; данные справочников в миграции не кладутся, а заносятся отдельными SQL-запросами. Таблицы во множественном числе. Все идентификаторы и ключи — `bigint` (в proto — `int64`), текстовых ключей нет.
+Миграции — `backend/migrations/` (по одной на таблицу, `0001` — все enum-ы; индексы, добавленные позже, — отдельной миграцией, например `0010` — индексы `log_events`). Миграции создают только структуру; данные справочников в миграции не кладутся, а заносятся отдельными SQL-запросами. Таблицы во множественном числе. Все идентификаторы и ключи — `bigint` (в proto — `int64`), текстовых ключей нет.
 
 Значения всех перечислений (`form_factor`, `cell_status`, `alert_level`, `event_level`, `sensors.ParameterCode`) и их смысл описаны в [docs/DATA.md](docs/DATA.md). При изменении перечислений в миграциях, Go или proto этот файл обновляется вместе с кодом.
 
@@ -116,7 +116,7 @@ Kafka используется только на входе. Решение о �
 
 - `cells` — карточка ячейки: `id` (`cell_id` из сообщения, не генерируется базой), `batch_id`, `model_id`, `status`, `status_set_at` (когда статус стал `DEFECT` или `STANDARD`).
 - `measurements` — полученные показатели, одна строка на показатель: `id`, пара (`cell_id`, `parameter_id`) уникальна, `value`, `in_tolerance` (результат проверки по допуску в момент прихода; `NULL` — допуска нет), `measured_at`. Повтор показателя — upsert по (`cell_id`, `parameter_id`).
-- `log_events` — журнал событий: `id`, `created_at`, `event_level`, `event_type` (текст, по нему считают правила алертов), `attributes` (`jsonb`, пары ключ–значение: `cell_id`, `batch_id`, `error`…). Без внешних ключей: событие может ссылаться на ячейку, которой нет в БД (например, отклонённое сообщение).
+- `log_events` — журнал событий: `id`, `created_at`, `event_level`, `event_type` (текст, по нему считают правила алертов), `message` (текст события для человека), `attributes` (`jsonb`, пары ключ–значение: `cell_id`, `batch_id`, `error`…). Без внешних ключей: событие может ссылаться на ячейку, которой нет в БД (например, отклонённое сообщение).
 - `alerts` — алерты: `rule_id`, `level`, `created_at`, `is_open`, `closed_at` (`is_open` ⇔ `closed_at IS NULL`, проверяется в БД).
 
 Соглашения:
@@ -133,12 +133,13 @@ Kafka используется только на входе. Решение о �
 
 ### Логи и журнал событий
 
-Все логи сервиса пишутся через сервис журнала событий `internal/service/log_event`: `LogEvent(ctx, level models.EventLevel, eventType models.EventType, kvs ...any)`. `kvs` — пары ключ–значение (`"cell_id", id, "error", err`). Уровень и тип — доменные enum-ы из `internal/models`, их список — в [docs/DATA.md](docs/DATA.md). Библиотека логирования (`log/slog`) используется только внутри сервиса: её замена меняет только `LogEvent`, а не места вызова. Вызывающий слой объявляет у себя интерфейс `LogEventService` с этим методом.
+Все логи сервиса пишутся через сервис журнала событий `internal/service/log_event`: `LogEvent(ctx, level models.EventLevel, eventType models.EventType, message string, kvs ...any)`. `message` — текст события для человека (на английском), `kvs` — пары ключ–значение (`"cell_id", id, "error", err`). Уровень и тип — доменные enum-ы из `internal/models`, их список — в [docs/DATA.md](docs/DATA.md). Библиотека логирования (`log/slog`) используется только внутри сервиса: её замена меняет только `LogEvent`, а не места вызова. Вызывающий слой объявляет у себя интерфейс `LogEventService` с этим методом.
 
-- Событие всегда выводится в stdout (`slog.TextHandler`) и, кроме уровня `INFO`, пишется в `log_events`: на время разработки `INFO` в БД не сохраняются (TODO в `LogEvent`).
+- Событие всегда выводится в stdout (`slog.TextHandler`: `msg` — `message`, первый атрибут — `event_type`) и, кроме уровня `INFO`, пишется в `log_events`: на время разработки `INFO` в БД не сохраняются (TODO в `LogEvent`).
 - Атрибуты сохраняются в `attributes` (`jsonb`): группы `slog.Group` — вложенные объекты, `error` — текст ошибки, `time.Duration` — строка, значение без ключа — под `!BADKEY`.
 - Запись в БД идёт через пул, а не через транзакцию из `ctx` (событие не откатывается вместе с ней), и с `context.WithoutCancel`. Ошибка записи не возвращается, а выводится в stdout.
 - Middleware gRPC лежат в `internal/middleware/`, их список — `App.Interceptors` (`app.initMiddleware`), передаются в `server.NewServer`. `middleware/logs` пишет каждый вызов (метод, код, длительность): успешный — `GRPC_REQUEST` (`INFO`), с ошибкой — `GRPC_REQUEST_FAILED`: `WARNING` для ошибок клиента (код, которому в grpc-gateway соответствует HTTP-статус ниже 500: `InvalidArgument`, `NotFound`, `Canceled`…), `ERROR` для остальных. Транспорты ошибки сами не логируют.
+- Ручка `LogEvents.GetLogEventsV1` (`GET /v1/log_events/get`, отдельный API `api/log_events`) отдаёт журнал от новых к старым по `(created_at, id)`. Фильтры: `message` (`optional`, точное совпадение), `levels`, `event_types` (`repeated`, proto-enum-ы), период — `oneof`: `range` (`from`/`to`, включительно, любая граница может отсутствовать) или `last_seconds` (от текущего момента в UTC). `limit` (`optional`) — не задан: 100, иначе от 1 до 1000. Скалярные параметры запроса (`message`, `limit`, `cursor`) — `optional`: «не задан» проверяется по `nil`, а не по нулевому значению. Подгрузка порциями по курсору: `next_cursor` из ответа передаётся в `cursor` (`optional`) следующего запроса, пустой `next_cursor` — событий больше нет. Курсор — позиция последнего отданного события `{"t": created_at в микросекундах, "id": …}` в JSON, закодированная `base64.RawURLEncoding` (`service/log_event/cursor.go`); для клиента он непрозрачен и к фильтрам не привязан: при смене фильтров начинать без курсора. Формат запроса (`limit`, период) проверяет транспорт, enum-ы и курсор — сервис. `WHERE` в репозитории собирается только из заданных фильтров, чтобы запрос шёл по индексам.
 - Через стандартный `log` пока пишут `main`, `pkg/server` (до создания `app` и вне `internal`) и кэш справочников.
 
 ### Кэш справочников и API `admin`
@@ -162,6 +163,7 @@ app/app.go                    — DI: connections → repository → service →
 config/                       — config.yaml + .env, окружения local | stg | prod
 api/analyst/*.proto           — gRPC-контракты аналитики с HTTP-аннотациями (google.api.http)
 api/admin/*.proto             — API справочников (admin)
+api/log_events/*.proto        — API журнала событий
 api/sensors/cell_data.proto   — контракт сообщения топика данных датчиков (Kafka) вместе с перечислениями
 pkg/api/                      — сгенерированный код (не править руками, `make generate`)
 pkg/server/                   — gRPC-сервер + grpc-gateway, graceful shutdown
@@ -169,6 +171,7 @@ pkg/postgres/                 — подключение к PostgreSQL (пул p
 pkg/kafka/                    — клиент Kafka (franz-go) для чтения топика в группе консюмеров + ping
 migrations/                   — SQL-миграции БД (NNNN_name.up.sql / .down.sql, формат golang-migrate)
 internal/transport/{analyst,admin}/   — реализация gRPC-хендлеров
+internal/transport/log_events/        — ручки журнала событий
 internal/transport/consumer/          — консюмер топика данных датчиков (Kafka)
 internal/service/{analyst,admin}/     — бизнес-логика
 internal/service/log_event/           — журнал событий: все логи сервиса (stdout + log_events)
@@ -176,6 +179,7 @@ internal/repository/analyst/postgres/ — карточки ячеек и пок�
 internal/repository/admin/postgres/   — справочники в PostgreSQL
 internal/repository/admin/cache/      — справочники в памяти (кэш)
 internal/repository/log_events/postgres/ — журнал событий в PostgreSQL
+internal/constants/                   — соответствие enum-ов БД и proto (статусы, коды показателей, уровни и типы событий)
 internal/middleware/                  — middleware gRPC-сервера (logs/ — логирование вызовов)
 internal/models/                      — доменные модели (общие для сервисов и репозиториев)
 ```
@@ -191,7 +195,7 @@ internal/models/                      — доменные модели (общ�
 - Тесты лежат рядом с кодом (`*_test.go`, табличные тесты). Новые тесты пишутся, только когда о них просят.
 - Комментарии пишутся на русском, тексты ошибок (`errors.New`, `fmt.Errorf`, `status.Error`) — на английском.
 - Ошибки с gRPC-кодом (`InvalidArgument`, `NotFound`…) создаются через `status.Error` там, где возникают. Проверка формата запроса (обязательные поля не заданы) делается в транспорте. Ошибки бизнес-логики, а также проверки, нужные и без gRPC (фрагмент ячейки, который приходит и из Kafka), делаются в сервисе. Ошибку сервиса транспорт возвращает как есть и код ей не переставляет. Ошибка без кода считается сбоем сервиса (`Unknown`, HTTP 500). По коду её различают middleware логов (`WARNING` или `ERROR`) и консюмер (`InvalidArgument` → `MESSAGE_REJECTED`).
-- REST API не пишется отдельно: он строится из proto через grpc-gateway. Новая ручка — это rpc в proto нужного API (`api/analyst/backend.proto`, `api/admin/backend.proto`) с `option (google.api.http)`, затем `make generate`.
+- REST API не пишется отдельно: он строится из proto через grpc-gateway. Новая ручка — это rpc в proto нужного API (`api/analyst/backend.proto`, `api/admin/backend.proto`, `api/log_events/backend.proto`) с `option (google.api.http)`, затем `make generate`.
 
 ## Команды
 

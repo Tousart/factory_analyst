@@ -3,5 +3,6 @@ CREATE TABLE log_events (
     created_at  timestamptz NOT NULL DEFAULT now(),
     event_level event_level NOT NULL,
     event_type  text        NOT NULL,
+    message     text        NOT NULL,
     attributes  jsonb       NOT NULL DEFAULT '{}'
 );

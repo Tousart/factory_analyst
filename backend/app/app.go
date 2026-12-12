@@ -22,6 +22,7 @@ import (
 	tadmin "github.com/tousart/factory_analyst/internal/transport/admin"
 	tanalyst "github.com/tousart/factory_analyst/internal/transport/analyst"
 	tconsumer "github.com/tousart/factory_analyst/internal/transport/consumer"
+	tlogevents "github.com/tousart/factory_analyst/internal/transport/log_events"
 	"github.com/tousart/factory_analyst/pkg/kafka"
 	"github.com/tousart/factory_analyst/pkg/postgres"
 	"github.com/tousart/factory_analyst/pkg/server"
@@ -125,6 +126,7 @@ func (app *App) initTransport() {
 	app.Transports = []server.Service{
 		tanalyst.NewTransport(app.service.analystSrv),
 		tadmin.NewTransport(app.service.adminSrv),
+		tlogevents.NewTransport(app.service.logEventSrv),
 	}
 
 	app.Consumer = tconsumer.NewConsumer(app.connections.Kafka, app.service.analystSrv, app.service.logEventSrv)

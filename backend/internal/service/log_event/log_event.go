@@ -8,15 +8,18 @@ import (
 	"github.com/tousart/factory_analyst/internal/models"
 )
 
-// LogEvent пишет событие eventType в stdout и в журнал событий в БД.
+// LogEvent пишет событие eventType с текстом message в stdout и в журнал событий в БД.
 // kvs - пары ключ-значение, как в slog: "cell_id", 42, "error", err. Ключи и значения попадают в attributes.
 // Ошибка записи в БД не возвращается, а выводится в stdout: из-за журнала не должна падать основная операция.
-func (s *Service) LogEvent(ctx context.Context, level models.EventLevel, eventType models.EventType, kvs ...any) {
-	record := slog.NewRecord(time.Now(), slogLevel(level), string(eventType), 0)
-	record.Add(kvs...)
+func (s *Service) LogEvent(ctx context.Context, level models.EventLevel, eventType models.EventType, message string, kvs ...any) {
+	now := time.Now()
 
-	if s.stdout.Enabled(ctx, record.Level) {
-		_ = s.stdout.Handler().Handle(ctx, record)
+	// В stdout тип события идёт первым атрибутом, в БД он лежит в своей колонке, а не в attributes.
+	if s.stdout.Enabled(ctx, slogLevel(level)) {
+		out := slog.NewRecord(now, slogLevel(level), message, 0)
+		out.AddAttrs(slog.String("event_type", string(eventType)))
+		out.Add(kvs...)
+		_ = s.stdout.Handler().Handle(ctx, out)
 	}
 
 	// TODO: на время разработки события INFO в БД не сохраняются, только выводятся в stdout.
@@ -24,10 +27,14 @@ func (s *Service) LogEvent(ctx context.Context, level models.EventLevel, eventTy
 		return
 	}
 
+	record := slog.NewRecord(now, slogLevel(level), message, 0)
+	record.Add(kvs...)
+
 	event := models.LogEvent{
-		CreatedAt:  record.Time,
+		CreatedAt:  now,
 		Level:      level,
 		EventType:  eventType,
+		Message:    message,
 		Attributes: attributes(record),
 	}
 

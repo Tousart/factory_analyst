@@ -27,4 +27,6 @@ func NewService(
 type LogEventRepository interface {
 	// AddLogEvent записывает событие в журнал.
 	AddLogEvent(ctx context.Context, event models.LogEvent) error
+	// GetLogEvents возвращает события журнала по фильтру, от новых к старым.
+	GetLogEvents(ctx context.Context, filter models.LogEventFilter) ([]models.LogEvent, error)
 }

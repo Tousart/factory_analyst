@@ -56,7 +56,7 @@ Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), испо
 
 ## `event_level` — уровень записи в журнале событий
 
-БД: `log_events.event_level`. Go: `models.EventLevel`. Пока в БД пишутся только `WARNING` и `ERROR`, `INFO` выводится только в stdout.
+БД: `log_events.event_level`. Go: `models.EventLevel`. Proto: `log_events.EventLevel` (`EVENT_LEVEL_<значение>`), соответствие — мапы в `internal/constants/log_events`. Пока в БД пишутся только `WARNING` и `ERROR`, `INFO` выводится только в stdout.
 
 | Значение | Смысл |
 |---|---|
@@ -66,7 +66,7 @@ Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), испо
 
 ## Типы событий журнала
 
-БД: `log_events.event_type`, `alert_rules.event_type` (текст). Go: `models.EventType`.
+БД: `log_events.event_type`, `alert_rules.event_type` (текст). Go: `models.EventType`. Proto: `log_events.EventType` (`EVENT_TYPE_<значение>`), соответствие — мапы в `internal/constants/log_events`. Новый тип события — константа в `models`, значение в proto-enum, строки в обеих мапах и строка в этой таблице.
 
 | Значение | Уровень | Смысл |
 |---|---|---|

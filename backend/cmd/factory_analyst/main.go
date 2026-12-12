@@ -39,7 +39,7 @@ func main() {
 		cfg.Host(),
 		cfg.GatewayHost(),
 		a.Interceptors,
-		a.Transports...,
+		a.Transports,
 	).Run(); err != nil {
 		log.Println("Error starting app: ", err)
 	}

@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package log_events;
+
+option go_package = "github.com/tousart/factory_analyst/pkg/api/log_events;log_events";
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+message GetLogEventsV1Request {
+  // Диапазон времени события.
+  message TimeRange {
+    // Начало диапазона, включительно.
+    google.protobuf.Timestamp from = 1;
+    // Конец диапазона, включительно.
+    google.protobuf.Timestamp to = 2;
+  }
+
+  // Текст события, точное совпадение. Не задан - без фильтра.
+  optional string message = 1;
+  // Уровни событий. Пусто - все.
+  repeated EventLevel levels = 2;
+  // Типы событий. Пусто - все.
+  repeated EventType event_types = 3;
+
+  // Время события. Не задано - без ограничения по времени.
+  oneof period {
+    // Диапазон от и до.
+    TimeRange range = 4;
+    // Последние N секунд до текущего момента.
+    int64 last_seconds = 5;
+  }
+
+  // Сколько событий вернуть: от 1 до 1000. Не задан - 100.
+  optional int32 limit = 6;
+  // Курсор следующей порции: next_cursor из прошлого ответа. Не задан - первая порция.
+  optional string cursor = 7;
+}
+
+message GetLogEventsV1Response {
+  // События, сначала новые.
+  repeated LogEvent events = 1;
+  // Курсор следующей порции. Пусто - событий больше нет.
+  string next_cursor = 2;
+}
+
+// Событие журнала.
+message LogEvent {
+  int64 id = 1;
+  // Время события.
+  google.protobuf.Timestamp created_at = 2;
+  // Уровень события.
+  EventLevel level = 3;
+  // Тип события.
+  EventType event_type = 4;
+  // Текст события.
+  string message = 5;
+  // Пары ключ-значение события (cell_id, error...).
+  google.protobuf.Struct attributes = 6;
+}
+
+// Уровень события журнала.
+enum EventLevel {
+  EVENT_LEVEL_UNSPECIFIED = 0;
+  // Штатное событие.
+  EVENT_LEVEL_INFO = 1;
+  // Отклонение без сбоя: ошибка клиента, отклонённое сообщение.
+  EVENT_LEVEL_WARNING = 2;
+  // Сбой в работе сервиса.
+  EVENT_LEVEL_ERROR = 3;
+}
+
+// Тип события журнала.
+enum EventType {
+  EVENT_TYPE_UNSPECIFIED = 0;
+  // Вызов gRPC-ручки завершился успешно.
+  EVENT_TYPE_GRPC_REQUEST = 1;
+  // Вызов gRPC-ручки завершился ошибкой.
+  EVENT_TYPE_GRPC_REQUEST_FAILED = 2;
+  // Консюмер топика данных датчиков запущен.
+  EVENT_TYPE_KAFKA_CONSUMER_STARTED = 3;
+  // Консюмер топика данных датчиков остановлен.
+  EVENT_TYPE_KAFKA_CONSUMER_STOPPED = 4;
+  // Ошибка чтения топика.
+  EVENT_TYPE_KAFKA_FETCH_FAILED = 5;
+  // Ошибка коммита офсетов.
+  EVENT_TYPE_KAFKA_COMMIT_FAILED = 6;
+  // Некорректное сообщение с данными ячейки отброшено.
+  EVENT_TYPE_MESSAGE_REJECTED = 7;
+  // Фрагмент ячейки не обработан из-за сбоя.
+  EVENT_TYPE_CELL_PROCESSING_FAILED = 8;
+}

@@ -4,12 +4,16 @@ import "time"
 
 // LogEvent - запись журнала событий.
 type LogEvent struct {
-	CreatedAt time.Time
-	Level     EventLevel
+	// ID - заполняется только при чтении из БД.
+	ID        int64      `db:"id"`
+	CreatedAt time.Time  `db:"created_at"`
+	Level     EventLevel `db:"event_level"`
 	// EventType - тип события, по нему правила алертов считают события.
-	EventType EventType
+	EventType EventType `db:"event_type"`
+	// Message - текст события для человека.
+	Message string `db:"message"`
 	// Attributes - пары ключ-значение события, в БД хранятся в jsonb.
-	Attributes map[string]any
+	Attributes map[string]any `db:"attributes"`
 }
 
 // EventLevel - уровень записи в журнале событий.
@@ -44,3 +48,23 @@ const (
 	// EventTypeCellProcessingFailed - фрагмент ячейки не обработан из-за сбоя (например, ошибки БД).
 	EventTypeCellProcessingFailed EventType = "CELL_PROCESSING_FAILED"
 )
+
+// LogEventFilter - фильтр выборки журнала событий. Пустое поле - без фильтра.
+type LogEventFilter struct {
+	// Message - точное совпадение текста события.
+	Message    *string
+	Levels     []EventLevel
+	EventTypes []EventType
+	// From, To - границы времени события, включительно.
+	From *time.Time
+	To   *time.Time
+	// Cursor - позиция, после которой (в порядке от новых к старым) читаются события.
+	Cursor *LogEventCursor
+	Limit  int
+}
+
+// LogEventCursor - позиция события в журнале при чтении от новых к старым.
+type LogEventCursor struct {
+	CreatedAt time.Time
+	ID        int64
+}
