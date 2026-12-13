@@ -5,6 +5,7 @@ package log_events;
 option go_package = "github.com/tousart/factory_analyst/pkg/api/log_events;log_events";
 
 import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
 import "log_events/messages.proto";
 
 // LogEvents - API журнала событий.
@@ -14,6 +15,14 @@ service LogEvents {
   rpc GetLogEventsV1(GetLogEventsV1Request) returns (GetLogEventsV1Response) {
     option (google.api.http) = {
       get: "/v1/log_events/get"
+    };
+  }
+
+  // DeleteLogEventsV1 удаляет события журнала по фильтрам. Без фильтров - все события.
+  rpc DeleteLogEventsV1(DeleteLogEventsV1Request) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/log_events/delete"
+      body: "*"
     };
   }
 }

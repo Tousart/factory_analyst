@@ -32,16 +32,7 @@ func validateGetLogEventsV1(req *pb.GetLogEventsV1Request) error {
 			return status.Error(codes.InvalidArgument, "last_seconds must be positive")
 		}
 	case *pb.GetLogEventsV1Request_Range:
-		from, to := period.Range.GetFrom(), period.Range.GetTo()
-		if from != nil && from.CheckValid() != nil {
-			return status.Error(codes.InvalidArgument, "invalid range.from")
-		}
-		if to != nil && to.CheckValid() != nil {
-			return status.Error(codes.InvalidArgument, "invalid range.to")
-		}
-		if from != nil && to != nil && from.AsTime().After(to.AsTime()) {
-			return status.Error(codes.InvalidArgument, "range.from is after range.to")
-		}
+		return validateTimeRange(period.Range)
 	}
 
 	return nil

@@ -8,7 +8,7 @@ const PAGE_SIZE = 50
 // Фильтры ленты: запрос без курсора и размера порции.
 export type LogFilters = Omit<GetLogEventsV1Request, 'cursor' | 'limit'>
 
-// Лента журнала событий: первая порция грузится при смене фильтров и по refresh,
+// Лента журнала событий: первая порция грузится при смене фильтров (новый объект filters),
 // следующие — по loadMore с курсором из прошлого ответа.
 export function useLogFeed(filters: LogFilters) {
   const [events, setEvents] = useState<LogEvent[]>([])
@@ -73,5 +73,5 @@ export function useLogFeed(filters: LogFilters) {
     refresh()
   }, [refresh])
 
-  return { events, loading, error, hasMore: cursor !== undefined, refresh, loadMore }
+  return { events, loading, error, hasMore: cursor !== undefined, loadMore }
 }

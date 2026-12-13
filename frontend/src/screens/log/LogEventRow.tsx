@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { EVENT_LEVEL_LABELS, EVENT_TYPE_LABELS } from '../../api/labels'
 import type { EventLevel, LogEvent } from '../../api/types'
+import { formatDateTime } from '../../components/DateTimeInput'
 
 const LEVEL_MODIFIER: Record<EventLevel, string> = {
   EVENT_LEVEL_ERROR: 'error',
@@ -9,7 +10,7 @@ const LEVEL_MODIFIER: Record<EventLevel, string> = {
   EVENT_LEVEL_UNSPECIFIED: 'info',
 }
 
-// Строка события: свёрнута — уровень и текст, по клику раскрываются время, тип и атрибуты.
+// Строка события: свёрнута — уровень, время и текст, по клику раскрываются тип, ID и атрибуты.
 export function LogEventRow({ event }: { event: LogEvent }) {
   const [open, setOpen] = useState(false)
 
@@ -20,6 +21,7 @@ export function LogEventRow({ event }: { event: LogEvent }) {
     <li className={`log__item${open ? ' log__item--open' : ''}`}>
       <button type="button" className="log__head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className={`level level--${LEVEL_MODIFIER[level]}`}>{EVENT_LEVEL_LABELS[level]}</span>
+        <span className="log__time">{formatDateTime(new Date(event.createdAt))}</span>
         <span className="log__message">{event.message || '—'}</span>
         <span className="log__toggle" aria-hidden="true">
           {open ? '−' : '+'}
@@ -28,8 +30,6 @@ export function LogEventRow({ event }: { event: LogEvent }) {
 
       {open && (
         <dl className="log__details">
-          <dt>Время</dt>
-          <dd className="mono">{new Date(event.createdAt).toLocaleString('ru-RU')}</dd>
           <dt>Тип</dt>
           <dd>
             {EVENT_TYPE_LABELS[eventType]} <code className="log__code">{eventType}</code>

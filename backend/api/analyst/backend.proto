@@ -26,4 +26,19 @@ service Analyst {
       get: "/v1/analyst/cell/status/get"
     };
   }
+
+  // GetCellsV1 возвращает порцию карточек ячеек, от новых к старым, и курсор следующей порции.
+  rpc GetCellsV1(GetCellsV1Request) returns (GetCellsV1Response) {
+    option (google.api.http) = {
+      get: "/v1/analyst/cells/get"
+    };
+  }
+
+  // GetCellV1 возвращает карточку ячейки с моделью, формой и всеми полученными показателями.
+  // Если карточки нет - NotFound.
+  rpc GetCellV1(GetCellV1Request) returns (GetCellV1Response) {
+    option (google.api.http) = {
+      get: "/v1/analyst/cell/get"
+    };
+  }
 }

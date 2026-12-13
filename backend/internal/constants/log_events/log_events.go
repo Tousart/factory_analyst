@@ -21,28 +21,20 @@ var EventLevelProtoToModel = map[pb.EventLevel]models.EventLevel{
 
 // EventTypeModelToProto - тип события из прото по типу из БД.
 var EventTypeModelToProto = map[models.EventType]pb.EventType{
-	models.EventTypeGRPCRequest:          pb.EventType_EVENT_TYPE_GRPC_REQUEST,
-	models.EventTypeGRPCRequestFailed:    pb.EventType_EVENT_TYPE_GRPC_REQUEST_FAILED,
-	models.EventTypeKafkaConsumerStarted: pb.EventType_EVENT_TYPE_KAFKA_CONSUMER_STARTED,
-	models.EventTypeKafkaConsumerStopped: pb.EventType_EVENT_TYPE_KAFKA_CONSUMER_STOPPED,
-	models.EventTypeKafkaFetchFailed:     pb.EventType_EVENT_TYPE_KAFKA_FETCH_FAILED,
-	models.EventTypeKafkaCommitFailed:    pb.EventType_EVENT_TYPE_KAFKA_COMMIT_FAILED,
-	models.EventTypeMessageRejected:      pb.EventType_EVENT_TYPE_MESSAGE_REJECTED,
-	models.EventTypeCellProcessingFailed: pb.EventType_EVENT_TYPE_CELL_PROCESSING_FAILED,
-	models.EventTypeCellProcessed:        pb.EventType_EVENT_TYPE_CELL_PROCESSED,
-	models.EventTypeDefectCell:           pb.EventType_EVENT_TYPE_DEFECT_CELL,
+	models.EventTypeSuccess:       pb.EventType_EVENT_TYPE_SUCCESS,
+	models.EventTypeClientError:   pb.EventType_EVENT_TYPE_CLIENT_ERROR,
+	models.EventTypeServiceError:  pb.EventType_EVENT_TYPE_SERVICE_ERROR,
+	models.EventTypeConsumerError: pb.EventType_EVENT_TYPE_CONSUMER_ERROR,
+	models.EventTypeCellProcessed: pb.EventType_EVENT_TYPE_CELL_PROCESSED,
+	models.EventTypeCellDefect:    pb.EventType_EVENT_TYPE_CELL_DEFECT,
 }
 
 // EventTypeProtoToModel - тип события из БД по типу из прото.
 var EventTypeProtoToModel = map[pb.EventType]models.EventType{
-	pb.EventType_EVENT_TYPE_GRPC_REQUEST:           models.EventTypeGRPCRequest,
-	pb.EventType_EVENT_TYPE_GRPC_REQUEST_FAILED:    models.EventTypeGRPCRequestFailed,
-	pb.EventType_EVENT_TYPE_KAFKA_CONSUMER_STARTED: models.EventTypeKafkaConsumerStarted,
-	pb.EventType_EVENT_TYPE_KAFKA_CONSUMER_STOPPED: models.EventTypeKafkaConsumerStopped,
-	pb.EventType_EVENT_TYPE_KAFKA_FETCH_FAILED:     models.EventTypeKafkaFetchFailed,
-	pb.EventType_EVENT_TYPE_KAFKA_COMMIT_FAILED:    models.EventTypeKafkaCommitFailed,
-	pb.EventType_EVENT_TYPE_MESSAGE_REJECTED:       models.EventTypeMessageRejected,
-	pb.EventType_EVENT_TYPE_CELL_PROCESSING_FAILED: models.EventTypeCellProcessingFailed,
-	pb.EventType_EVENT_TYPE_CELL_PROCESSED:         models.EventTypeCellProcessed,
-	pb.EventType_EVENT_TYPE_DEFECT_CELL:            models.EventTypeDefectCell,
+	pb.EventType_EVENT_TYPE_SUCCESS:        models.EventTypeSuccess,
+	pb.EventType_EVENT_TYPE_CLIENT_ERROR:   models.EventTypeClientError,
+	pb.EventType_EVENT_TYPE_SERVICE_ERROR:  models.EventTypeServiceError,
+	pb.EventType_EVENT_TYPE_CONSUMER_ERROR: models.EventTypeConsumerError,
+	pb.EventType_EVENT_TYPE_CELL_PROCESSED: models.EventTypeCellProcessed,
+	pb.EventType_EVENT_TYPE_CELL_DEFECT:    models.EventTypeCellDefect,
 }

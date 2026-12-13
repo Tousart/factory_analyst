@@ -49,10 +49,10 @@ ON CONFLICT (id) DO UPDATE SET model_id = EXCLUDED.model_id, parameter_id = EXCL
 
 -- Правила алертов
 INSERT INTO alert_rules (id, event_type, description, threshold_count, window_seconds, default_level, escalate_after_seconds) VALUES
-    (1, 'DEFECT_CELL',      'Повышенный брак ячеек на линии',          10, 300, 'WARNING',  600),
-    (2, 'MESSAGE_REJECTED', 'Много некорректных сообщений от датчиков', 5,  60, 'WARNING',  300),
-    (3, 'PANIC_RECOVERED',  'Перехвачена паника в сервисе',             1,  60, 'CRITICAL', NULL),
-    (4, 'DB_ERROR',         'Ошибки при работе с БД',                   3,  60, 'CRITICAL', NULL)
+    (1, 'CELL_DEFECT',    'Повышенный брак ячеек на линии',                           10, 300, 'WARNING',  600),
+    (2, 'CLIENT_ERROR',   'Много некорректных запросов и сообщений от датчиков',       5,  60, 'WARNING',  300),
+    (3, 'SERVICE_ERROR',  'Сбои сервиса при обработке запросов',                       3,  60, 'CRITICAL', NULL),
+    (4, 'CONSUMER_ERROR', 'Сбои при чтении и обработке данных датчиков из Kafka',      3,  60, 'CRITICAL', NULL)
 ON CONFLICT (id) DO UPDATE SET event_type = EXCLUDED.event_type, description = EXCLUDED.description,
     threshold_count = EXCLUDED.threshold_count, window_seconds = EXCLUDED.window_seconds,
     default_level = EXCLUDED.default_level, escalate_after_seconds = EXCLUDED.escalate_after_seconds;

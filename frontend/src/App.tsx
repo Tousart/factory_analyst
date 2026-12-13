@@ -6,9 +6,9 @@ import { LogScreen } from './screens/LogScreen'
 
 type ScreenKey = 'cell' | 'log' | 'admin'
 
-// Экраны в порядке ленты. Новый экран — строка здесь и ветка в render ниже.
+// Экраны в порядке ленты. Новый экран — строка здесь и блок в render ниже.
 const SCREENS: ScreenTab<ScreenKey>[] = [
-  { key: 'cell', title: 'Ячейка', subtitle: 'Статус по cell_id' },
+  { key: 'cell', title: 'Ячейки', subtitle: 'Карточки и статус' },
   { key: 'log', title: 'Журнал', subtitle: 'События сервиса' },
   { key: 'admin', title: 'Администрирование', subtitle: 'Служебные функции', admin: true },
 ]
@@ -23,7 +23,7 @@ export function App() {
           <span className="topbar__mark">FA</span>
           <div>
             <div className="topbar__title">ИАС участка комплектации</div>
-            <div className="topbar__subtitle">Мониторинг параметров Li-ion ячеек</div>
+            <div className="topbar__subtitle">Мониторинг параметров литий-ионных ячеек</div>
           </div>
         </div>
       </header>
@@ -31,9 +31,16 @@ export function App() {
       <ScreenTabs tabs={SCREENS} active={screen} onSelect={setScreen} />
 
       <main className="main">
-        {screen === 'cell' && <CellScreen />}
-        {screen === 'log' && <LogScreen />}
-        {screen === 'admin' && <AdminScreen />}
+        {/* Все экраны остаются на странице, неактивные скрыты: так при переключении не теряется их состояние. */}
+        <div hidden={screen !== 'cell'}>
+          <CellScreen />
+        </div>
+        <div hidden={screen !== 'log'}>
+          <LogScreen />
+        </div>
+        <div hidden={screen !== 'admin'}>
+          <AdminScreen />
+        </div>
       </main>
     </div>
   )

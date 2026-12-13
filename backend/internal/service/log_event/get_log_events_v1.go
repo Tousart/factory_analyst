@@ -67,13 +67,11 @@ func logEventFilter(req *pb.GetLogEventsV1Request) (models.LogEventFilter, error
 		filter.Limit = int(*req.Limit)
 	}
 
-	for _, l := range req.GetLevels() {
-		level, ok := log_events.EventLevelProtoToModel[l]
-		if !ok {
-			return models.LogEventFilter{}, status.Errorf(codes.InvalidArgument, "unknown event level %s", l)
-		}
-		filter.Levels = append(filter.Levels, level)
+	levels, err := levelsFromProto(req.GetLevels())
+	if err != nil {
+		return models.LogEventFilter{}, err
 	}
+	filter.Levels = levels
 
 	for _, t := range req.GetEventTypes() {
 		eventType, ok := log_events.EventTypeProtoToModel[t]
@@ -85,12 +83,7 @@ func logEventFilter(req *pb.GetLogEventsV1Request) (models.LogEventFilter, error
 
 	switch period := req.GetPeriod().(type) {
 	case *pb.GetLogEventsV1Request_Range:
-		if from := period.Range.GetFrom(); from != nil {
-			filter.From = new(from.AsTime())
-		}
-		if to := period.Range.GetTo(); to != nil {
-			filter.To = new(to.AsTime())
-		}
+		filter.From, filter.To = timeRangeFromProto(period.Range)
 	case *pb.GetLogEventsV1Request_LastSeconds:
 		filter.From = new(time.Now().UTC().Add(-time.Duration(period.LastSeconds) * time.Second))
 	}

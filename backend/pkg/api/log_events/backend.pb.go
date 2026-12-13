@@ -10,6 +10,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	reflect "reflect"
 	unsafe "unsafe"
 )
@@ -26,19 +27,24 @@ var File_log_events_backend_proto protoreflect.FileDescriptor
 const file_log_events_backend_proto_rawDesc = "" +
 	"\n" +
 	"\x18log_events/backend.proto\x12\n" +
-	"log_events\x1a\x1cgoogle/api/annotations.proto\x1a\x19log_events/messages.proto2\x80\x01\n" +
+	"log_events\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x19log_events/messages.proto2\xf5\x01\n" +
 	"\tLogEvents\x12s\n" +
-	"\x0eGetLogEventsV1\x12!.log_events.GetLogEventsV1Request\x1a\".log_events.GetLogEventsV1Response\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/log_events/getBBZ@github.com/tousart/factory_analyst/pkg/api/log_events;log_eventsb\x06proto3"
+	"\x0eGetLogEventsV1\x12!.log_events.GetLogEventsV1Request\x1a\".log_events.GetLogEventsV1Response\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/log_events/get\x12s\n" +
+	"\x11DeleteLogEventsV1\x12$.log_events.DeleteLogEventsV1Request\x1a\x16.google.protobuf.Empty\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/log_events/deleteBBZ@github.com/tousart/factory_analyst/pkg/api/log_events;log_eventsb\x06proto3"
 
 var file_log_events_backend_proto_goTypes = []any{
-	(*GetLogEventsV1Request)(nil),  // 0: log_events.GetLogEventsV1Request
-	(*GetLogEventsV1Response)(nil), // 1: log_events.GetLogEventsV1Response
+	(*GetLogEventsV1Request)(nil),    // 0: log_events.GetLogEventsV1Request
+	(*DeleteLogEventsV1Request)(nil), // 1: log_events.DeleteLogEventsV1Request
+	(*GetLogEventsV1Response)(nil),   // 2: log_events.GetLogEventsV1Response
+	(*emptypb.Empty)(nil),            // 3: google.protobuf.Empty
 }
 var file_log_events_backend_proto_depIdxs = []int32{
 	0, // 0: log_events.LogEvents.GetLogEventsV1:input_type -> log_events.GetLogEventsV1Request
-	1, // 1: log_events.LogEvents.GetLogEventsV1:output_type -> log_events.GetLogEventsV1Response
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	1, // 1: log_events.LogEvents.DeleteLogEventsV1:input_type -> log_events.DeleteLogEventsV1Request
+	2, // 2: log_events.LogEvents.GetLogEventsV1:output_type -> log_events.GetLogEventsV1Response
+	3, // 3: log_events.LogEvents.DeleteLogEventsV1:output_type -> google.protobuf.Empty
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name

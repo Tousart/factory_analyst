@@ -22,6 +22,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	Admin_Reload_FullMethodName          = "/admin.Admin/Reload"
 	Admin_GetTolerancesV1_FullMethodName = "/admin.Admin/GetTolerancesV1"
+	Admin_GetModelsV1_FullMethodName     = "/admin.Admin/GetModelsV1"
 	Admin_DeleteCellV1_FullMethodName    = "/admin.Admin/DeleteCellV1"
 )
 
@@ -35,6 +36,8 @@ type AdminClient interface {
 	Reload(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// GetTolerances возвращает допуски для моделей по параметрам.
 	GetTolerancesV1(ctx context.Context, in *GetTolerancesV1Request, opts ...grpc.CallOption) (*GetTolerancesV1Response, error)
+	// GetModelsV1 возвращает модели ячеек по ID: название и форму, без допусков.
+	GetModelsV1(ctx context.Context, in *GetModelsV1Request, opts ...grpc.CallOption) (*GetModelsV1Response, error)
 	// DeleteCellV1 удаляет карточку ячейки и все её показатели. Ручка для тестирования.
 	DeleteCellV1(ctx context.Context, in *DeleteCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
@@ -67,6 +70,16 @@ func (c *adminClient) GetTolerancesV1(ctx context.Context, in *GetTolerancesV1Re
 	return out, nil
 }
 
+func (c *adminClient) GetModelsV1(ctx context.Context, in *GetModelsV1Request, opts ...grpc.CallOption) (*GetModelsV1Response, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetModelsV1Response)
+	err := c.cc.Invoke(ctx, Admin_GetModelsV1_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *adminClient) DeleteCellV1(ctx context.Context, in *DeleteCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -87,6 +100,8 @@ type AdminServer interface {
 	Reload(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
 	// GetTolerances возвращает допуски для моделей по параметрам.
 	GetTolerancesV1(context.Context, *GetTolerancesV1Request) (*GetTolerancesV1Response, error)
+	// GetModelsV1 возвращает модели ячеек по ID: название и форму, без допусков.
+	GetModelsV1(context.Context, *GetModelsV1Request) (*GetModelsV1Response, error)
 	// DeleteCellV1 удаляет карточку ячейки и все её показатели. Ручка для тестирования.
 	DeleteCellV1(context.Context, *DeleteCellV1Request) (*emptypb.Empty, error)
 	mustEmbedUnimplementedAdminServer()
@@ -104,6 +119,9 @@ func (UnimplementedAdminServer) Reload(context.Context, *emptypb.Empty) (*emptyp
 }
 func (UnimplementedAdminServer) GetTolerancesV1(context.Context, *GetTolerancesV1Request) (*GetTolerancesV1Response, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTolerancesV1 not implemented")
+}
+func (UnimplementedAdminServer) GetModelsV1(context.Context, *GetModelsV1Request) (*GetModelsV1Response, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetModelsV1 not implemented")
 }
 func (UnimplementedAdminServer) DeleteCellV1(context.Context, *DeleteCellV1Request) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteCellV1 not implemented")
@@ -165,6 +183,24 @@ func _Admin_GetTolerancesV1_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Admin_GetModelsV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetModelsV1Request)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServer).GetModelsV1(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Admin_GetModelsV1_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServer).GetModelsV1(ctx, req.(*GetModelsV1Request))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Admin_DeleteCellV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteCellV1Request)
 	if err := dec(in); err != nil {
@@ -197,6 +233,10 @@ var Admin_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTolerancesV1",
 			Handler:    _Admin_GetTolerancesV1_Handler,
+		},
+		{
+			MethodName: "GetModelsV1",
+			Handler:    _Admin_GetModelsV1_Handler,
 		},
 		{
 			MethodName: "DeleteCellV1",

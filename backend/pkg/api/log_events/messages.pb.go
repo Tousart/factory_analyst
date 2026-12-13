@@ -84,55 +84,39 @@ type EventType int32
 
 const (
 	EventType_EVENT_TYPE_UNSPECIFIED EventType = 0
-	// Вызов gRPC-ручки завершился успешно.
-	EventType_EVENT_TYPE_GRPC_REQUEST EventType = 1
-	// Вызов gRPC-ручки завершился ошибкой.
-	EventType_EVENT_TYPE_GRPC_REQUEST_FAILED EventType = 2
-	// Консюмер топика данных датчиков запущен.
-	EventType_EVENT_TYPE_KAFKA_CONSUMER_STARTED EventType = 3
-	// Консюмер топика данных датчиков остановлен.
-	EventType_EVENT_TYPE_KAFKA_CONSUMER_STOPPED EventType = 4
-	// Ошибка чтения топика.
-	EventType_EVENT_TYPE_KAFKA_FETCH_FAILED EventType = 5
-	// Ошибка коммита офсетов.
-	EventType_EVENT_TYPE_KAFKA_COMMIT_FAILED EventType = 6
-	// Некорректное сообщение с данными ячейки отброшено.
-	EventType_EVENT_TYPE_MESSAGE_REJECTED EventType = 7
-	// Фрагмент ячейки не обработан из-за сбоя.
-	EventType_EVENT_TYPE_CELL_PROCESSING_FAILED EventType = 8
+	// Штатное событие: вызов ручки завершился успешно, консюмер запущен или остановлен.
+	EventType_EVENT_TYPE_SUCCESS EventType = 1
+	// Ошибка по вине клиента: некорректный запрос к ручке или некорректное сообщение из Kafka.
+	EventType_EVENT_TYPE_CLIENT_ERROR EventType = 2
+	// Сбой сервиса при вызове ручки.
+	EventType_EVENT_TYPE_SERVICE_ERROR EventType = 3
+	// Сбой сервиса при работе с Kafka: чтение топика, коммит офсетов, обработка сообщения.
+	EventType_EVENT_TYPE_CONSUMER_ERROR EventType = 4
 	// Фрагмент ячейки обработан: показатели сохранены, статус пересчитан.
-	EventType_EVENT_TYPE_CELL_PROCESSED EventType = 9
+	EventType_EVENT_TYPE_CELL_PROCESSED EventType = 5
 	// Ячейка стала браком.
-	EventType_EVENT_TYPE_DEFECT_CELL EventType = 10
+	EventType_EVENT_TYPE_CELL_DEFECT EventType = 6
 )
 
 // Enum value maps for EventType.
 var (
 	EventType_name = map[int32]string{
-		0:  "EVENT_TYPE_UNSPECIFIED",
-		1:  "EVENT_TYPE_GRPC_REQUEST",
-		2:  "EVENT_TYPE_GRPC_REQUEST_FAILED",
-		3:  "EVENT_TYPE_KAFKA_CONSUMER_STARTED",
-		4:  "EVENT_TYPE_KAFKA_CONSUMER_STOPPED",
-		5:  "EVENT_TYPE_KAFKA_FETCH_FAILED",
-		6:  "EVENT_TYPE_KAFKA_COMMIT_FAILED",
-		7:  "EVENT_TYPE_MESSAGE_REJECTED",
-		8:  "EVENT_TYPE_CELL_PROCESSING_FAILED",
-		9:  "EVENT_TYPE_CELL_PROCESSED",
-		10: "EVENT_TYPE_DEFECT_CELL",
+		0: "EVENT_TYPE_UNSPECIFIED",
+		1: "EVENT_TYPE_SUCCESS",
+		2: "EVENT_TYPE_CLIENT_ERROR",
+		3: "EVENT_TYPE_SERVICE_ERROR",
+		4: "EVENT_TYPE_CONSUMER_ERROR",
+		5: "EVENT_TYPE_CELL_PROCESSED",
+		6: "EVENT_TYPE_CELL_DEFECT",
 	}
 	EventType_value = map[string]int32{
-		"EVENT_TYPE_UNSPECIFIED":            0,
-		"EVENT_TYPE_GRPC_REQUEST":           1,
-		"EVENT_TYPE_GRPC_REQUEST_FAILED":    2,
-		"EVENT_TYPE_KAFKA_CONSUMER_STARTED": 3,
-		"EVENT_TYPE_KAFKA_CONSUMER_STOPPED": 4,
-		"EVENT_TYPE_KAFKA_FETCH_FAILED":     5,
-		"EVENT_TYPE_KAFKA_COMMIT_FAILED":    6,
-		"EVENT_TYPE_MESSAGE_REJECTED":       7,
-		"EVENT_TYPE_CELL_PROCESSING_FAILED": 8,
-		"EVENT_TYPE_CELL_PROCESSED":         9,
-		"EVENT_TYPE_DEFECT_CELL":            10,
+		"EVENT_TYPE_UNSPECIFIED":    0,
+		"EVENT_TYPE_SUCCESS":        1,
+		"EVENT_TYPE_CLIENT_ERROR":   2,
+		"EVENT_TYPE_SERVICE_ERROR":  3,
+		"EVENT_TYPE_CONSUMER_ERROR": 4,
+		"EVENT_TYPE_CELL_PROCESSED": 5,
+		"EVENT_TYPE_CELL_DEFECT":    6,
 	}
 )
 
@@ -163,6 +147,61 @@ func (EventType) EnumDescriptor() ([]byte, []int) {
 	return file_log_events_messages_proto_rawDescGZIP(), []int{1}
 }
 
+// Диапазон времени события. Любая граница может отсутствовать.
+type TimeRange struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Начало диапазона, включительно.
+	From *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
+	// Конец диапазона, включительно.
+	To            *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TimeRange) Reset() {
+	*x = TimeRange{}
+	mi := &file_log_events_messages_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TimeRange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TimeRange) ProtoMessage() {}
+
+func (x *TimeRange) ProtoReflect() protoreflect.Message {
+	mi := &file_log_events_messages_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TimeRange.ProtoReflect.Descriptor instead.
+func (*TimeRange) Descriptor() ([]byte, []int) {
+	return file_log_events_messages_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *TimeRange) GetFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *TimeRange) GetTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
 type GetLogEventsV1Request struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Текст события, точное совпадение. Не задан - без фильтра.
@@ -188,7 +227,7 @@ type GetLogEventsV1Request struct {
 
 func (x *GetLogEventsV1Request) Reset() {
 	*x = GetLogEventsV1Request{}
-	mi := &file_log_events_messages_proto_msgTypes[0]
+	mi := &file_log_events_messages_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -200,7 +239,7 @@ func (x *GetLogEventsV1Request) String() string {
 func (*GetLogEventsV1Request) ProtoMessage() {}
 
 func (x *GetLogEventsV1Request) ProtoReflect() protoreflect.Message {
-	mi := &file_log_events_messages_proto_msgTypes[0]
+	mi := &file_log_events_messages_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -213,7 +252,7 @@ func (x *GetLogEventsV1Request) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLogEventsV1Request.ProtoReflect.Descriptor instead.
 func (*GetLogEventsV1Request) Descriptor() ([]byte, []int) {
-	return file_log_events_messages_proto_rawDescGZIP(), []int{0}
+	return file_log_events_messages_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *GetLogEventsV1Request) GetMessage() string {
@@ -244,7 +283,7 @@ func (x *GetLogEventsV1Request) GetPeriod() isGetLogEventsV1Request_Period {
 	return nil
 }
 
-func (x *GetLogEventsV1Request) GetRange() *GetLogEventsV1Request_TimeRange {
+func (x *GetLogEventsV1Request) GetRange() *TimeRange {
 	if x != nil {
 		if x, ok := x.Period.(*GetLogEventsV1Request_Range); ok {
 			return x.Range
@@ -282,7 +321,7 @@ type isGetLogEventsV1Request_Period interface {
 
 type GetLogEventsV1Request_Range struct {
 	// Диапазон от и до.
-	Range *GetLogEventsV1Request_TimeRange `protobuf:"bytes,4,opt,name=range,proto3,oneof"`
+	Range *TimeRange `protobuf:"bytes,4,opt,name=range,proto3,oneof"`
 }
 
 type GetLogEventsV1Request_LastSeconds struct {
@@ -306,7 +345,7 @@ type GetLogEventsV1Response struct {
 
 func (x *GetLogEventsV1Response) Reset() {
 	*x = GetLogEventsV1Response{}
-	mi := &file_log_events_messages_proto_msgTypes[1]
+	mi := &file_log_events_messages_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -318,7 +357,7 @@ func (x *GetLogEventsV1Response) String() string {
 func (*GetLogEventsV1Response) ProtoMessage() {}
 
 func (x *GetLogEventsV1Response) ProtoReflect() protoreflect.Message {
-	mi := &file_log_events_messages_proto_msgTypes[1]
+	mi := &file_log_events_messages_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -331,7 +370,7 @@ func (x *GetLogEventsV1Response) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLogEventsV1Response.ProtoReflect.Descriptor instead.
 func (*GetLogEventsV1Response) Descriptor() ([]byte, []int) {
-	return file_log_events_messages_proto_rawDescGZIP(), []int{1}
+	return file_log_events_messages_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetLogEventsV1Response) GetEvents() []*LogEvent {
@@ -346,6 +385,60 @@ func (x *GetLogEventsV1Response) GetNextCursor() string {
 		return x.NextCursor
 	}
 	return ""
+}
+
+type DeleteLogEventsV1Request struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Уровни удаляемых событий. Пусто - все.
+	Levels []EventLevel `protobuf:"varint,1,rep,packed,name=levels,proto3,enum=log_events.EventLevel" json:"levels,omitempty"`
+	// Время удаляемых событий. Не задано - за всё время.
+	Range         *TimeRange `protobuf:"bytes,2,opt,name=range,proto3" json:"range,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteLogEventsV1Request) Reset() {
+	*x = DeleteLogEventsV1Request{}
+	mi := &file_log_events_messages_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteLogEventsV1Request) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteLogEventsV1Request) ProtoMessage() {}
+
+func (x *DeleteLogEventsV1Request) ProtoReflect() protoreflect.Message {
+	mi := &file_log_events_messages_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteLogEventsV1Request.ProtoReflect.Descriptor instead.
+func (*DeleteLogEventsV1Request) Descriptor() ([]byte, []int) {
+	return file_log_events_messages_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *DeleteLogEventsV1Request) GetLevels() []EventLevel {
+	if x != nil {
+		return x.Levels
+	}
+	return nil
+}
+
+func (x *DeleteLogEventsV1Request) GetRange() *TimeRange {
+	if x != nil {
+		return x.Range
+	}
+	return nil
 }
 
 // Событие журнала.
@@ -368,7 +461,7 @@ type LogEvent struct {
 
 func (x *LogEvent) Reset() {
 	*x = LogEvent{}
-	mi := &file_log_events_messages_proto_msgTypes[2]
+	mi := &file_log_events_messages_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -380,7 +473,7 @@ func (x *LogEvent) String() string {
 func (*LogEvent) ProtoMessage() {}
 
 func (x *LogEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_log_events_messages_proto_msgTypes[2]
+	mi := &file_log_events_messages_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -393,7 +486,7 @@ func (x *LogEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogEvent.ProtoReflect.Descriptor instead.
 func (*LogEvent) Descriptor() ([]byte, []int) {
-	return file_log_events_messages_proto_rawDescGZIP(), []int{2}
+	return file_log_events_messages_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *LogEvent) GetId() int64 {
@@ -438,79 +531,24 @@ func (x *LogEvent) GetAttributes() *structpb.Struct {
 	return nil
 }
 
-// Диапазон времени события.
-type GetLogEventsV1Request_TimeRange struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Начало диапазона, включительно.
-	From *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
-	// Конец диапазона, включительно.
-	To            *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetLogEventsV1Request_TimeRange) Reset() {
-	*x = GetLogEventsV1Request_TimeRange{}
-	mi := &file_log_events_messages_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetLogEventsV1Request_TimeRange) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetLogEventsV1Request_TimeRange) ProtoMessage() {}
-
-func (x *GetLogEventsV1Request_TimeRange) ProtoReflect() protoreflect.Message {
-	mi := &file_log_events_messages_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetLogEventsV1Request_TimeRange.ProtoReflect.Descriptor instead.
-func (*GetLogEventsV1Request_TimeRange) Descriptor() ([]byte, []int) {
-	return file_log_events_messages_proto_rawDescGZIP(), []int{0, 0}
-}
-
-func (x *GetLogEventsV1Request_TimeRange) GetFrom() *timestamppb.Timestamp {
-	if x != nil {
-		return x.From
-	}
-	return nil
-}
-
-func (x *GetLogEventsV1Request_TimeRange) GetTo() *timestamppb.Timestamp {
-	if x != nil {
-		return x.To
-	}
-	return nil
-}
-
 var File_log_events_messages_proto protoreflect.FileDescriptor
 
 const file_log_events_messages_proto_rawDesc = "" +
 	"\n" +
 	"\x19log_events/messages.proto\x12\n" +
-	"log_events\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd4\x03\n" +
+	"log_events\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"g\n" +
+	"\tTimeRange\x12.\n" +
+	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
+	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"\xd5\x02\n" +
 	"\x15GetLogEventsV1Request\x12\x1d\n" +
 	"\amessage\x18\x01 \x01(\tH\x01R\amessage\x88\x01\x01\x12.\n" +
 	"\x06levels\x18\x02 \x03(\x0e2\x16.log_events.EventLevelR\x06levels\x126\n" +
 	"\vevent_types\x18\x03 \x03(\x0e2\x15.log_events.EventTypeR\n" +
-	"eventTypes\x12C\n" +
-	"\x05range\x18\x04 \x01(\v2+.log_events.GetLogEventsV1Request.TimeRangeH\x00R\x05range\x12#\n" +
+	"eventTypes\x12-\n" +
+	"\x05range\x18\x04 \x01(\v2\x15.log_events.TimeRangeH\x00R\x05range\x12#\n" +
 	"\flast_seconds\x18\x05 \x01(\x03H\x00R\vlastSeconds\x12\x19\n" +
 	"\x05limit\x18\x06 \x01(\x05H\x02R\x05limit\x88\x01\x01\x12\x1b\n" +
-	"\x06cursor\x18\a \x01(\tH\x03R\x06cursor\x88\x01\x01\x1ag\n" +
-	"\tTimeRange\x12.\n" +
-	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
-	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02toB\b\n" +
+	"\x06cursor\x18\a \x01(\tH\x03R\x06cursor\x88\x01\x01B\b\n" +
 	"\x06periodB\n" +
 	"\n" +
 	"\b_messageB\b\n" +
@@ -519,7 +557,10 @@ const file_log_events_messages_proto_rawDesc = "" +
 	"\x16GetLogEventsV1Response\x12,\n" +
 	"\x06events\x18\x01 \x03(\v2\x14.log_events.LogEventR\x06events\x12\x1f\n" +
 	"\vnext_cursor\x18\x02 \x01(\tR\n" +
-	"nextCursor\"\x8c\x02\n" +
+	"nextCursor\"w\n" +
+	"\x18DeleteLogEventsV1Request\x12.\n" +
+	"\x06levels\x18\x01 \x03(\x0e2\x16.log_events.EventLevelR\x06levels\x12+\n" +
+	"\x05range\x18\x02 \x01(\v2\x15.log_events.TimeRangeR\x05range\"\x8c\x02\n" +
 	"\bLogEvent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x129\n" +
 	"\n" +
@@ -536,20 +577,15 @@ const file_log_events_messages_proto_rawDesc = "" +
 	"\x17EVENT_LEVEL_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10EVENT_LEVEL_INFO\x10\x01\x12\x17\n" +
 	"\x13EVENT_LEVEL_WARNING\x10\x02\x12\x15\n" +
-	"\x11EVENT_LEVEL_ERROR\x10\x03*\x80\x03\n" +
+	"\x11EVENT_LEVEL_ERROR\x10\x03*\xd4\x01\n" +
 	"\tEventType\x12\x1a\n" +
-	"\x16EVENT_TYPE_UNSPECIFIED\x10\x00\x12\x1b\n" +
-	"\x17EVENT_TYPE_GRPC_REQUEST\x10\x01\x12\"\n" +
-	"\x1eEVENT_TYPE_GRPC_REQUEST_FAILED\x10\x02\x12%\n" +
-	"!EVENT_TYPE_KAFKA_CONSUMER_STARTED\x10\x03\x12%\n" +
-	"!EVENT_TYPE_KAFKA_CONSUMER_STOPPED\x10\x04\x12!\n" +
-	"\x1dEVENT_TYPE_KAFKA_FETCH_FAILED\x10\x05\x12\"\n" +
-	"\x1eEVENT_TYPE_KAFKA_COMMIT_FAILED\x10\x06\x12\x1f\n" +
-	"\x1bEVENT_TYPE_MESSAGE_REJECTED\x10\a\x12%\n" +
-	"!EVENT_TYPE_CELL_PROCESSING_FAILED\x10\b\x12\x1d\n" +
-	"\x19EVENT_TYPE_CELL_PROCESSED\x10\t\x12\x1a\n" +
-	"\x16EVENT_TYPE_DEFECT_CELL\x10\n" +
-	"BBZ@github.com/tousart/factory_analyst/pkg/api/log_events;log_eventsb\x06proto3"
+	"\x16EVENT_TYPE_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12EVENT_TYPE_SUCCESS\x10\x01\x12\x1b\n" +
+	"\x17EVENT_TYPE_CLIENT_ERROR\x10\x02\x12\x1c\n" +
+	"\x18EVENT_TYPE_SERVICE_ERROR\x10\x03\x12\x1d\n" +
+	"\x19EVENT_TYPE_CONSUMER_ERROR\x10\x04\x12\x1d\n" +
+	"\x19EVENT_TYPE_CELL_PROCESSED\x10\x05\x12\x1a\n" +
+	"\x16EVENT_TYPE_CELL_DEFECT\x10\x06BBZ@github.com/tousart/factory_analyst/pkg/api/log_events;log_eventsb\x06proto3"
 
 var (
 	file_log_events_messages_proto_rawDescOnce sync.Once
@@ -564,33 +600,36 @@ func file_log_events_messages_proto_rawDescGZIP() []byte {
 }
 
 var file_log_events_messages_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_log_events_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_log_events_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_log_events_messages_proto_goTypes = []any{
-	(EventLevel)(0),                         // 0: log_events.EventLevel
-	(EventType)(0),                          // 1: log_events.EventType
-	(*GetLogEventsV1Request)(nil),           // 2: log_events.GetLogEventsV1Request
-	(*GetLogEventsV1Response)(nil),          // 3: log_events.GetLogEventsV1Response
-	(*LogEvent)(nil),                        // 4: log_events.LogEvent
-	(*GetLogEventsV1Request_TimeRange)(nil), // 5: log_events.GetLogEventsV1Request.TimeRange
-	(*timestamppb.Timestamp)(nil),           // 6: google.protobuf.Timestamp
-	(*structpb.Struct)(nil),                 // 7: google.protobuf.Struct
+	(EventLevel)(0),                  // 0: log_events.EventLevel
+	(EventType)(0),                   // 1: log_events.EventType
+	(*TimeRange)(nil),                // 2: log_events.TimeRange
+	(*GetLogEventsV1Request)(nil),    // 3: log_events.GetLogEventsV1Request
+	(*GetLogEventsV1Response)(nil),   // 4: log_events.GetLogEventsV1Response
+	(*DeleteLogEventsV1Request)(nil), // 5: log_events.DeleteLogEventsV1Request
+	(*LogEvent)(nil),                 // 6: log_events.LogEvent
+	(*timestamppb.Timestamp)(nil),    // 7: google.protobuf.Timestamp
+	(*structpb.Struct)(nil),          // 8: google.protobuf.Struct
 }
 var file_log_events_messages_proto_depIdxs = []int32{
-	0,  // 0: log_events.GetLogEventsV1Request.levels:type_name -> log_events.EventLevel
-	1,  // 1: log_events.GetLogEventsV1Request.event_types:type_name -> log_events.EventType
-	5,  // 2: log_events.GetLogEventsV1Request.range:type_name -> log_events.GetLogEventsV1Request.TimeRange
-	4,  // 3: log_events.GetLogEventsV1Response.events:type_name -> log_events.LogEvent
-	6,  // 4: log_events.LogEvent.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 5: log_events.LogEvent.level:type_name -> log_events.EventLevel
-	1,  // 6: log_events.LogEvent.event_type:type_name -> log_events.EventType
-	7,  // 7: log_events.LogEvent.attributes:type_name -> google.protobuf.Struct
-	6,  // 8: log_events.GetLogEventsV1Request.TimeRange.from:type_name -> google.protobuf.Timestamp
-	6,  // 9: log_events.GetLogEventsV1Request.TimeRange.to:type_name -> google.protobuf.Timestamp
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	7,  // 0: log_events.TimeRange.from:type_name -> google.protobuf.Timestamp
+	7,  // 1: log_events.TimeRange.to:type_name -> google.protobuf.Timestamp
+	0,  // 2: log_events.GetLogEventsV1Request.levels:type_name -> log_events.EventLevel
+	1,  // 3: log_events.GetLogEventsV1Request.event_types:type_name -> log_events.EventType
+	2,  // 4: log_events.GetLogEventsV1Request.range:type_name -> log_events.TimeRange
+	6,  // 5: log_events.GetLogEventsV1Response.events:type_name -> log_events.LogEvent
+	0,  // 6: log_events.DeleteLogEventsV1Request.levels:type_name -> log_events.EventLevel
+	2,  // 7: log_events.DeleteLogEventsV1Request.range:type_name -> log_events.TimeRange
+	7,  // 8: log_events.LogEvent.created_at:type_name -> google.protobuf.Timestamp
+	0,  // 9: log_events.LogEvent.level:type_name -> log_events.EventLevel
+	1,  // 10: log_events.LogEvent.event_type:type_name -> log_events.EventType
+	8,  // 11: log_events.LogEvent.attributes:type_name -> google.protobuf.Struct
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_log_events_messages_proto_init() }
@@ -598,7 +637,7 @@ func file_log_events_messages_proto_init() {
 	if File_log_events_messages_proto != nil {
 		return
 	}
-	file_log_events_messages_proto_msgTypes[0].OneofWrappers = []any{
+	file_log_events_messages_proto_msgTypes[1].OneofWrappers = []any{
 		(*GetLogEventsV1Request_Range)(nil),
 		(*GetLogEventsV1Request_LastSeconds)(nil),
 	}
@@ -608,7 +647,7 @@ func file_log_events_messages_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_log_events_messages_proto_rawDesc), len(file_log_events_messages_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -6,7 +6,7 @@
 
 ## `form_factor` — форма ячейки
 
-БД: `cell_models.form_factor`. Go: `models.FormFactor`. Kafka: `sensors.CellType`.
+БД: `cell_models.form_factor`. Go: `models.FormFactor`. Proto: `sensors.CellType` — в сообщении Kafka и в API `admin` (`GetModelsV1`) и `analyst` (`GetCellV1`); соответствие — `FormFactorModelToProto` в `internal/constants/form_factors`.
 
 | Значение | Go-константа | Значение в Kafka | Смысл |
 |---|---|---|---|
@@ -60,9 +60,9 @@ Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), испо
 
 | Значение | Смысл |
 |---|---|
-| `INFO` | штатное событие: статус ячейки определён, статус выдан сортировщику |
-| `WARNING` | отклонение без сбоя: брак ячейки, отклонённое сообщение, фрагмент после окончательного статуса |
-| `ERROR` | сбой в работе сервиса: ошибка БД, перехваченная паника |
+| `INFO` | штатное событие: успешный вызов ручки, фрагмент ячейки обработан |
+| `WARNING` | отклонение без сбоя: ошибка клиента, отклонённое сообщение |
+| `ERROR` | сбой в работе сервиса (ошибка БД, Kafka) или брак ячейки |
 
 ## Типы событий журнала
 
@@ -70,13 +70,9 @@ Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), испо
 
 | Значение | Уровень | Смысл |
 |---|---|---|
-| `GRPC_REQUEST` | `INFO` | вызов gRPC-ручки завершился успешно |
-| `GRPC_REQUEST_FAILED` | `WARNING` / `ERROR` | вызов gRPC-ручки завершился ошибкой: `WARNING` — ошибка клиента, `ERROR` — сбой сервиса |
-| `KAFKA_CONSUMER_STARTED` | `INFO` | консюмер топика данных датчиков запущен |
-| `KAFKA_CONSUMER_STOPPED` | `INFO` | консюмер остановлен |
-| `KAFKA_FETCH_FAILED` | `ERROR` | ошибка чтения топика |
-| `KAFKA_COMMIT_FAILED` | `ERROR` | ошибка коммита офсетов |
-| `MESSAGE_REJECTED` | `WARNING` | некорректное сообщение с данными ячейки отброшено |
-| `CELL_PROCESSING_FAILED` | `ERROR` | фрагмент ячейки не обработан из-за сбоя (например, ошибки БД) |
+| `SUCCESS` | `INFO` | штатное событие: вызов gRPC-ручки завершился успешно, консюмер Kafka запущен или остановлен |
+| `CLIENT_ERROR` | `WARNING` | ошибка по вине клиента: вызов ручки завершился ошибкой клиента (код, которому в grpc-gateway соответствует HTTP-статус ниже 500), некорректное сообщение из Kafka отброшено |
+| `SERVICE_ERROR` | `ERROR` | сбой сервиса при вызове gRPC-ручки |
+| `CONSUMER_ERROR` | `ERROR` | сбой сервиса при работе с Kafka: ошибка чтения топика, коммита офсетов, фрагмент ячейки не обработан из-за сбоя (например, ошибки БД) |
 | `CELL_PROCESSED` | `INFO` | фрагмент ячейки обработан: показатели сохранены, статус пересчитан, ячейка не стала браком (атрибуты: `cell_id`, `batch_id`, `model_id`, `measurements` — число показателей, `status`) |
-| `DEFECT_CELL` | `ERROR` | фрагмент обработан, и ячейка стала браком — пишется один раз, при переходе статуса в `DEFECT`, вместо `CELL_PROCESSED` (атрибуты: `cell_id`, `batch_id`, `model_id`, `measurements`, `out_of_tolerance` — показатели фрагмента вне допуска, код → значение) |
+| `CELL_DEFECT` | `ERROR` | фрагмент обработан, и ячейка стала браком — пишется один раз, при переходе статуса в `DEFECT`, вместо `CELL_PROCESSED` (атрибуты: `cell_id`, `batch_id`, `model_id`, `measurements`, `out_of_tolerance` — показатели фрагмента вне допуска, код → значение) |

@@ -10,6 +10,7 @@ import (
 	sensors "github.com/tousart/factory_analyst/pkg/api/sensors"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -213,17 +214,461 @@ func (x *GetCellStatusV1Response) GetStatus() CellStatus {
 	return CellStatus_CELL_STATUS_UNSPECIFIED
 }
 
+type GetCellsV1Request struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID ячейки, точное совпадение. Не задан - все ячейки.
+	CellId *int64 `protobuf:"varint,1,opt,name=cell_id,json=cellId,proto3,oneof" json:"cell_id,omitempty"`
+	// Сколько ячеек вернуть: от 1 до 1000. Не задан - 100.
+	Limit *int32 `protobuf:"varint,2,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
+	// Курсор следующей порции: next_cursor из прошлого ответа. Не задан - первая порция.
+	Cursor        *string `protobuf:"bytes,3,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCellsV1Request) Reset() {
+	*x = GetCellsV1Request{}
+	mi := &file_analyst_messages_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCellsV1Request) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCellsV1Request) ProtoMessage() {}
+
+func (x *GetCellsV1Request) ProtoReflect() protoreflect.Message {
+	mi := &file_analyst_messages_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCellsV1Request.ProtoReflect.Descriptor instead.
+func (*GetCellsV1Request) Descriptor() ([]byte, []int) {
+	return file_analyst_messages_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetCellsV1Request) GetCellId() int64 {
+	if x != nil && x.CellId != nil {
+		return *x.CellId
+	}
+	return 0
+}
+
+func (x *GetCellsV1Request) GetLimit() int32 {
+	if x != nil && x.Limit != nil {
+		return *x.Limit
+	}
+	return 0
+}
+
+func (x *GetCellsV1Request) GetCursor() string {
+	if x != nil && x.Cursor != nil {
+		return *x.Cursor
+	}
+	return ""
+}
+
+type GetCellsV1Response struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Ячейки, сначала новые.
+	Cells []*Cell `protobuf:"bytes,1,rep,name=cells,proto3" json:"cells,omitempty"`
+	// Курсор следующей порции. Пусто - ячеек больше нет.
+	NextCursor    string `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCellsV1Response) Reset() {
+	*x = GetCellsV1Response{}
+	mi := &file_analyst_messages_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCellsV1Response) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCellsV1Response) ProtoMessage() {}
+
+func (x *GetCellsV1Response) ProtoReflect() protoreflect.Message {
+	mi := &file_analyst_messages_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCellsV1Response.ProtoReflect.Descriptor instead.
+func (*GetCellsV1Response) Descriptor() ([]byte, []int) {
+	return file_analyst_messages_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetCellsV1Response) GetCells() []*Cell {
+	if x != nil {
+		return x.Cells
+	}
+	return nil
+}
+
+func (x *GetCellsV1Response) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+type GetCellV1Request struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID ячейки.
+	CellId        int64 `protobuf:"varint,1,opt,name=cell_id,json=cellId,proto3" json:"cell_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCellV1Request) Reset() {
+	*x = GetCellV1Request{}
+	mi := &file_analyst_messages_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCellV1Request) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCellV1Request) ProtoMessage() {}
+
+func (x *GetCellV1Request) ProtoReflect() protoreflect.Message {
+	mi := &file_analyst_messages_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCellV1Request.ProtoReflect.Descriptor instead.
+func (*GetCellV1Request) Descriptor() ([]byte, []int) {
+	return file_analyst_messages_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetCellV1Request) GetCellId() int64 {
+	if x != nil {
+		return x.CellId
+	}
+	return 0
+}
+
+type GetCellV1Response struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Карточка ячейки.
+	Cell *Cell `protobuf:"bytes,1,opt,name=cell,proto3" json:"cell,omitempty"`
+	// Название модели из справочника cell_models.
+	ModelName string `protobuf:"bytes,2,opt,name=model_name,json=modelName,proto3" json:"model_name,omitempty"`
+	// Форма модели из справочника cell_models.
+	FormFactor sensors.CellType `protobuf:"varint,3,opt,name=form_factor,json=formFactor,proto3,enum=sensors.CellType" json:"form_factor,omitempty"`
+	// Все полученные показатели ячейки.
+	Measurements  []*GetCellV1Response_Measurement `protobuf:"bytes,4,rep,name=measurements,proto3" json:"measurements,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCellV1Response) Reset() {
+	*x = GetCellV1Response{}
+	mi := &file_analyst_messages_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCellV1Response) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCellV1Response) ProtoMessage() {}
+
+func (x *GetCellV1Response) ProtoReflect() protoreflect.Message {
+	mi := &file_analyst_messages_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCellV1Response.ProtoReflect.Descriptor instead.
+func (*GetCellV1Response) Descriptor() ([]byte, []int) {
+	return file_analyst_messages_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetCellV1Response) GetCell() *Cell {
+	if x != nil {
+		return x.Cell
+	}
+	return nil
+}
+
+func (x *GetCellV1Response) GetModelName() string {
+	if x != nil {
+		return x.ModelName
+	}
+	return ""
+}
+
+func (x *GetCellV1Response) GetFormFactor() sensors.CellType {
+	if x != nil {
+		return x.FormFactor
+	}
+	return sensors.CellType(0)
+}
+
+func (x *GetCellV1Response) GetMeasurements() []*GetCellV1Response_Measurement {
+	if x != nil {
+		return x.Measurements
+	}
+	return nil
+}
+
+// Карточка ячейки.
+type Cell struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID ячейки.
+	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// ID партии.
+	BatchId int64 `protobuf:"varint,2,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
+	// ID модели ячейки.
+	ModelId int64 `protobuf:"varint,3,opt,name=model_id,json=modelId,proto3" json:"model_id,omitempty"`
+	// Статус ячейки.
+	Status CellStatus `protobuf:"varint,4,opt,name=status,proto3,enum=analyst.CellStatus" json:"status,omitempty"`
+	// Когда карточка создана: пришёл первый фрагмент ячейки.
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Cell) Reset() {
+	*x = Cell{}
+	mi := &file_analyst_messages_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Cell) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Cell) ProtoMessage() {}
+
+func (x *Cell) ProtoReflect() protoreflect.Message {
+	mi := &file_analyst_messages_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Cell.ProtoReflect.Descriptor instead.
+func (*Cell) Descriptor() ([]byte, []int) {
+	return file_analyst_messages_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *Cell) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *Cell) GetBatchId() int64 {
+	if x != nil {
+		return x.BatchId
+	}
+	return 0
+}
+
+func (x *Cell) GetModelId() int64 {
+	if x != nil {
+		return x.ModelId
+	}
+	return 0
+}
+
+func (x *Cell) GetStatus() CellStatus {
+	if x != nil {
+		return x.Status
+	}
+	return CellStatus_CELL_STATUS_UNSPECIFIED
+}
+
+func (x *Cell) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+// Показатель ячейки.
+type GetCellV1Response_Measurement struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Код показателя.
+	Code sensors.ParameterCode `protobuf:"varint,1,opt,name=code,proto3,enum=sensors.ParameterCode" json:"code,omitempty"`
+	// Название показателя из справочника parameters.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Единица измерения показателя из справочника parameters.
+	Unit string `protobuf:"bytes,3,opt,name=unit,proto3" json:"unit,omitempty"`
+	// Значение.
+	Value float64 `protobuf:"fixed64,4,opt,name=value,proto3" json:"value,omitempty"`
+	// Результат проверки по допуску в момент прихода показателя. Не задан - у модели нет допуска по показателю.
+	InTolerance *bool `protobuf:"varint,5,opt,name=in_tolerance,json=inTolerance,proto3,oneof" json:"in_tolerance,omitempty"`
+	// Время измерения.
+	MeasuredAt    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=measured_at,json=measuredAt,proto3" json:"measured_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCellV1Response_Measurement) Reset() {
+	*x = GetCellV1Response_Measurement{}
+	mi := &file_analyst_messages_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCellV1Response_Measurement) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCellV1Response_Measurement) ProtoMessage() {}
+
+func (x *GetCellV1Response_Measurement) ProtoReflect() protoreflect.Message {
+	mi := &file_analyst_messages_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCellV1Response_Measurement.ProtoReflect.Descriptor instead.
+func (*GetCellV1Response_Measurement) Descriptor() ([]byte, []int) {
+	return file_analyst_messages_proto_rawDescGZIP(), []int{6, 0}
+}
+
+func (x *GetCellV1Response_Measurement) GetCode() sensors.ParameterCode {
+	if x != nil {
+		return x.Code
+	}
+	return sensors.ParameterCode(0)
+}
+
+func (x *GetCellV1Response_Measurement) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *GetCellV1Response_Measurement) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *GetCellV1Response_Measurement) GetValue() float64 {
+	if x != nil {
+		return x.Value
+	}
+	return 0
+}
+
+func (x *GetCellV1Response_Measurement) GetInTolerance() bool {
+	if x != nil && x.InTolerance != nil {
+		return *x.InTolerance
+	}
+	return false
+}
+
+func (x *GetCellV1Response_Measurement) GetMeasuredAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.MeasuredAt
+	}
+	return nil
+}
+
 var File_analyst_messages_proto protoreflect.FileDescriptor
 
 const file_analyst_messages_proto_rawDesc = "" +
 	"\n" +
-	"\x16analyst/messages.proto\x12\aanalyst\x1a\x17sensors/cell_data.proto\"B\n" +
+	"\x16analyst/messages.proto\x12\aanalyst\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17sensors/cell_data.proto\"B\n" +
 	"\x10AddCellV1Request\x12.\n" +
 	"\tcell_data\x18\x01 \x01(\v2\x11.sensors.CellDataR\bcellData\"1\n" +
 	"\x16GetCellStatusV1Request\x12\x17\n" +
 	"\acell_id\x18\x01 \x01(\x03R\x06cellId\"F\n" +
 	"\x17GetCellStatusV1Response\x12+\n" +
-	"\x06status\x18\x01 \x01(\x0e2\x13.analyst.CellStatusR\x06status*|\n" +
+	"\x06status\x18\x01 \x01(\x0e2\x13.analyst.CellStatusR\x06status\"\x8a\x01\n" +
+	"\x11GetCellsV1Request\x12\x1c\n" +
+	"\acell_id\x18\x01 \x01(\x03H\x00R\x06cellId\x88\x01\x01\x12\x19\n" +
+	"\x05limit\x18\x02 \x01(\x05H\x01R\x05limit\x88\x01\x01\x12\x1b\n" +
+	"\x06cursor\x18\x03 \x01(\tH\x02R\x06cursor\x88\x01\x01B\n" +
+	"\n" +
+	"\b_cell_idB\b\n" +
+	"\x06_limitB\t\n" +
+	"\a_cursor\"Z\n" +
+	"\x12GetCellsV1Response\x12#\n" +
+	"\x05cells\x18\x01 \x03(\v2\r.analyst.CellR\x05cells\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\"+\n" +
+	"\x10GetCellV1Request\x12\x17\n" +
+	"\acell_id\x18\x01 \x01(\x03R\x06cellId\"\xc5\x03\n" +
+	"\x11GetCellV1Response\x12!\n" +
+	"\x04cell\x18\x01 \x01(\v2\r.analyst.CellR\x04cell\x12\x1d\n" +
+	"\n" +
+	"model_name\x18\x02 \x01(\tR\tmodelName\x122\n" +
+	"\vform_factor\x18\x03 \x01(\x0e2\x11.sensors.CellTypeR\n" +
+	"formFactor\x12J\n" +
+	"\fmeasurements\x18\x04 \x03(\v2&.analyst.GetCellV1Response.MeasurementR\fmeasurements\x1a\xed\x01\n" +
+	"\vMeasurement\x12*\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x16.sensors.ParameterCodeR\x04code\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04unit\x18\x03 \x01(\tR\x04unit\x12\x14\n" +
+	"\x05value\x18\x04 \x01(\x01R\x05value\x12&\n" +
+	"\fin_tolerance\x18\x05 \x01(\bH\x00R\vinTolerance\x88\x01\x01\x12;\n" +
+	"\vmeasured_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"measuredAtB\x0f\n" +
+	"\r_in_tolerance\"\xb4\x01\n" +
+	"\x04Cell\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x19\n" +
+	"\bbatch_id\x18\x02 \x01(\x03R\abatchId\x12\x19\n" +
+	"\bmodel_id\x18\x03 \x01(\x03R\amodelId\x12+\n" +
+	"\x06status\x18\x04 \x01(\x0e2\x13.analyst.CellStatusR\x06status\x129\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt*|\n" +
 	"\n" +
 	"CellStatus\x12\x1b\n" +
 	"\x17CELL_STATUS_UNSPECIFIED\x10\x00\x12\x1f\n" +
@@ -244,22 +689,39 @@ func file_analyst_messages_proto_rawDescGZIP() []byte {
 }
 
 var file_analyst_messages_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_analyst_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_analyst_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_analyst_messages_proto_goTypes = []any{
-	(CellStatus)(0),                 // 0: analyst.CellStatus
-	(*AddCellV1Request)(nil),        // 1: analyst.AddCellV1Request
-	(*GetCellStatusV1Request)(nil),  // 2: analyst.GetCellStatusV1Request
-	(*GetCellStatusV1Response)(nil), // 3: analyst.GetCellStatusV1Response
-	(*sensors.CellData)(nil),        // 4: sensors.CellData
+	(CellStatus)(0),                       // 0: analyst.CellStatus
+	(*AddCellV1Request)(nil),              // 1: analyst.AddCellV1Request
+	(*GetCellStatusV1Request)(nil),        // 2: analyst.GetCellStatusV1Request
+	(*GetCellStatusV1Response)(nil),       // 3: analyst.GetCellStatusV1Response
+	(*GetCellsV1Request)(nil),             // 4: analyst.GetCellsV1Request
+	(*GetCellsV1Response)(nil),            // 5: analyst.GetCellsV1Response
+	(*GetCellV1Request)(nil),              // 6: analyst.GetCellV1Request
+	(*GetCellV1Response)(nil),             // 7: analyst.GetCellV1Response
+	(*Cell)(nil),                          // 8: analyst.Cell
+	(*GetCellV1Response_Measurement)(nil), // 9: analyst.GetCellV1Response.Measurement
+	(*sensors.CellData)(nil),              // 10: sensors.CellData
+	(sensors.CellType)(0),                 // 11: sensors.CellType
+	(*timestamppb.Timestamp)(nil),         // 12: google.protobuf.Timestamp
+	(sensors.ParameterCode)(0),            // 13: sensors.ParameterCode
 }
 var file_analyst_messages_proto_depIdxs = []int32{
-	4, // 0: analyst.AddCellV1Request.cell_data:type_name -> sensors.CellData
-	0, // 1: analyst.GetCellStatusV1Response.status:type_name -> analyst.CellStatus
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	10, // 0: analyst.AddCellV1Request.cell_data:type_name -> sensors.CellData
+	0,  // 1: analyst.GetCellStatusV1Response.status:type_name -> analyst.CellStatus
+	8,  // 2: analyst.GetCellsV1Response.cells:type_name -> analyst.Cell
+	8,  // 3: analyst.GetCellV1Response.cell:type_name -> analyst.Cell
+	11, // 4: analyst.GetCellV1Response.form_factor:type_name -> sensors.CellType
+	9,  // 5: analyst.GetCellV1Response.measurements:type_name -> analyst.GetCellV1Response.Measurement
+	0,  // 6: analyst.Cell.status:type_name -> analyst.CellStatus
+	12, // 7: analyst.Cell.created_at:type_name -> google.protobuf.Timestamp
+	13, // 8: analyst.GetCellV1Response.Measurement.code:type_name -> sensors.ParameterCode
+	12, // 9: analyst.GetCellV1Response.Measurement.measured_at:type_name -> google.protobuf.Timestamp
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_analyst_messages_proto_init() }
@@ -267,13 +729,15 @@ func file_analyst_messages_proto_init() {
 	if File_analyst_messages_proto != nil {
 		return
 	}
+	file_analyst_messages_proto_msgTypes[3].OneofWrappers = []any{}
+	file_analyst_messages_proto_msgTypes[8].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_analyst_messages_proto_rawDesc), len(file_analyst_messages_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   3,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

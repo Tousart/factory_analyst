@@ -20,7 +20,7 @@ type LogEventService interface {
 }
 
 // UnaryServerInterceptor пишет каждый вызов gRPC-ручки в журнал событий:
-// успешный - INFO, ошибка клиента - WARNING, остальные ошибки - ERROR.
+// успешный - SUCCESS (INFO), ошибка клиента - CLIENT_ERROR (WARNING), остальные ошибки - SERVICE_ERROR (ERROR).
 func UnaryServerInterceptor(logEventSrv LogEventService) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		start := time.Now()
@@ -36,11 +36,11 @@ func UnaryServerInterceptor(logEventSrv LogEventService) grpc.UnaryServerInterce
 
 		switch {
 		case err == nil:
-			logEventSrv.LogEvent(ctx, models.EventLevelInfo, models.EventTypeGRPCRequest, fmt.Sprintf("grpc request handled: %s", info.FullMethod), kvs...)
+			logEventSrv.LogEvent(ctx, models.EventLevelInfo, models.EventTypeSuccess, fmt.Sprintf("grpc request handled: %s", info.FullMethod), kvs...)
 		case isClientError(code):
-			logEventSrv.LogEvent(ctx, models.EventLevelWarning, models.EventTypeGRPCRequestFailed, fmt.Sprintf("grpc request failed: %s", info.FullMethod), append(kvs, "error", err)...)
+			logEventSrv.LogEvent(ctx, models.EventLevelWarning, models.EventTypeClientError, fmt.Sprintf("grpc request failed: %s", info.FullMethod), append(kvs, "error", err)...)
 		default:
-			logEventSrv.LogEvent(ctx, models.EventLevelError, models.EventTypeGRPCRequestFailed, fmt.Sprintf("grpc request failed: %s", info.FullMethod), append(kvs, "error", err)...)
+			logEventSrv.LogEvent(ctx, models.EventLevelError, models.EventTypeServiceError, fmt.Sprintf("grpc request failed: %s", info.FullMethod), append(kvs, "error", err)...)
 		}
 
 		return resp, err

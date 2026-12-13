@@ -1,3 +1,4 @@
+import { ClearLogPanel } from './admin/ClearLogPanel'
 import { DeleteCellPanel } from './admin/DeleteCellPanel'
 import { ReloadPanel } from './admin/ReloadPanel'
 import { SendCellPanel } from './admin/SendCellPanel'
@@ -14,6 +15,7 @@ export function AdminScreen() {
       <SendCellPanel />
       <TolerancesPanel />
       <DeleteCellPanel />
+      <ClearLogPanel />
       <ReloadPanel />
     </div>
   )

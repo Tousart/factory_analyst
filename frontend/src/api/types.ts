@@ -45,6 +45,54 @@ export interface GetCellStatusV1Response {
   status?: CellStatus
 }
 
+// analyst.Cell — карточка ячейки.
+export interface Cell {
+  id: string
+  batchId: string
+  modelId: string
+  status?: CellStatus
+  // Когда карточка создана, RFC 3339 (UTC).
+  createdAt: string
+}
+
+// analyst.GetCellsV1Request. Незаданное поле не передаётся.
+export interface GetCellsV1Request {
+  // Точное совпадение. Не задан — все ячейки.
+  cellId?: string
+  limit?: number
+  cursor?: string
+}
+
+// analyst.GetCellsV1Response
+export interface GetCellsV1Response {
+  cells?: Cell[]
+  // Пусто — ячеек больше нет.
+  nextCursor?: string
+}
+
+// analyst.GetCellV1Response.Measurement
+export interface CellMeasurement {
+  code?: ParameterCode
+  // Название и единица показателя из справочника parameters.
+  name?: string
+  unit?: string
+  // Нулевое значение grpc-gateway не передаёт.
+  value?: number
+  // Не задано — у модели нет допуска по показателю.
+  inTolerance?: boolean
+  // Время измерения, RFC 3339 (UTC).
+  measuredAt: string
+}
+
+// analyst.GetCellV1Response
+export interface GetCellV1Response {
+  cell: Cell
+  // Пусто — модели нет в кэше справочников сервиса.
+  modelName?: string
+  formFactor?: CellType
+  measurements?: CellMeasurement[]
+}
+
 // admin.GetTolerancesV1Response.Model.Tolerance
 export interface Tolerance {
   code: ParameterCode
@@ -69,6 +117,19 @@ export interface GetTolerancesV1Response {
   models?: ModelTolerances[]
 }
 
+// admin.GetModelsV1Response.Model
+export interface CellModel {
+  id: string
+  // Название и форма модели из справочника cell_models.
+  name: string
+  formFactor?: CellType
+}
+
+// admin.GetModelsV1Response
+export interface GetModelsV1Response {
+  models?: CellModel[]
+}
+
 // log_events.EventLevel
 export type EventLevel =
   | 'EVENT_LEVEL_UNSPECIFIED'
@@ -79,16 +140,12 @@ export type EventLevel =
 // log_events.EventType
 export type EventType =
   | 'EVENT_TYPE_UNSPECIFIED'
-  | 'EVENT_TYPE_GRPC_REQUEST'
-  | 'EVENT_TYPE_GRPC_REQUEST_FAILED'
-  | 'EVENT_TYPE_KAFKA_CONSUMER_STARTED'
-  | 'EVENT_TYPE_KAFKA_CONSUMER_STOPPED'
-  | 'EVENT_TYPE_KAFKA_FETCH_FAILED'
-  | 'EVENT_TYPE_KAFKA_COMMIT_FAILED'
-  | 'EVENT_TYPE_MESSAGE_REJECTED'
-  | 'EVENT_TYPE_CELL_PROCESSING_FAILED'
+  | 'EVENT_TYPE_SUCCESS'
+  | 'EVENT_TYPE_CLIENT_ERROR'
+  | 'EVENT_TYPE_SERVICE_ERROR'
+  | 'EVENT_TYPE_CONSUMER_ERROR'
   | 'EVENT_TYPE_CELL_PROCESSED'
-  | 'EVENT_TYPE_DEFECT_CELL'
+  | 'EVENT_TYPE_CELL_DEFECT'
 
 // log_events.LogEvent
 export interface LogEvent {
@@ -123,4 +180,18 @@ export interface GetLogEventsV1Response {
   events?: LogEvent[]
   // Пусто — событий больше нет.
   nextCursor?: string
+}
+
+// log_events.TimeRange: границы в RFC 3339, включительно. Незаданная граница не передаётся.
+export interface TimeRange {
+  from?: string
+  to?: string
+}
+
+// log_events.DeleteLogEventsV1Request
+export interface DeleteLogEventsV1Request {
+  // Пусто — все уровни.
+  levels: EventLevel[]
+  // Не задан — за всё время.
+  range?: TimeRange
 }

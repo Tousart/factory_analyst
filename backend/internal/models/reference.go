@@ -50,12 +50,11 @@ type Tolerance struct {
 
 // CellModelWithTolerances - модель ячейки вместе с её допусками.
 type CellModelWithTolerances struct {
-	ID         int64
-	Name       string
+	CellModel  CellModel
 	Tolerances []Tolerance
 }
 
 // Reference - снимок справочников, который загружается в кэш.
 type Reference struct {
-	Models []CellModelWithTolerances
+	CellModels []CellModelWithTolerances
 }
