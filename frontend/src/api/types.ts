@@ -79,16 +79,12 @@ export type EventLevel =
 // log_events.EventType
 export type EventType =
   | 'EVENT_TYPE_UNSPECIFIED'
-  | 'EVENT_TYPE_GRPC_REQUEST'
-  | 'EVENT_TYPE_GRPC_REQUEST_FAILED'
-  | 'EVENT_TYPE_KAFKA_CONSUMER_STARTED'
-  | 'EVENT_TYPE_KAFKA_CONSUMER_STOPPED'
-  | 'EVENT_TYPE_KAFKA_FETCH_FAILED'
-  | 'EVENT_TYPE_KAFKA_COMMIT_FAILED'
-  | 'EVENT_TYPE_MESSAGE_REJECTED'
-  | 'EVENT_TYPE_CELL_PROCESSING_FAILED'
+  | 'EVENT_TYPE_SUCCESS'
+  | 'EVENT_TYPE_CLIENT_ERROR'
+  | 'EVENT_TYPE_SERVICE_ERROR'
+  | 'EVENT_TYPE_CONSUMER_ERROR'
   | 'EVENT_TYPE_CELL_PROCESSED'
-  | 'EVENT_TYPE_DEFECT_CELL'
+  | 'EVENT_TYPE_CELL_DEFECT'
 
 // log_events.LogEvent
 export interface LogEvent {
@@ -123,4 +119,18 @@ export interface GetLogEventsV1Response {
   events?: LogEvent[]
   // Пусто — событий больше нет.
   nextCursor?: string
+}
+
+// log_events.TimeRange: границы в RFC 3339, включительно. Незаданная граница не передаётся.
+export interface TimeRange {
+  from?: string
+  to?: string
+}
+
+// log_events.DeleteLogEventsV1Request
+export interface DeleteLogEventsV1Request {
+  // Пусто — все уровни.
+  levels: EventLevel[]
+  // Не задан — за всё время.
+  range?: TimeRange
 }

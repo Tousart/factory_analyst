@@ -11,6 +11,7 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -19,7 +20,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	LogEvents_GetLogEventsV1_FullMethodName = "/log_events.LogEvents/GetLogEventsV1"
+	LogEvents_GetLogEventsV1_FullMethodName    = "/log_events.LogEvents/GetLogEventsV1"
+	LogEvents_DeleteLogEventsV1_FullMethodName = "/log_events.LogEvents/DeleteLogEventsV1"
 )
 
 // LogEventsClient is the client API for LogEvents service.
@@ -31,6 +33,8 @@ type LogEventsClient interface {
 	// GetLogEventsV1 возвращает события журнала по фильтрам, сначала новые.
 	// Порции подгружаются по курсору: next_cursor из ответа передаётся в следующий запрос.
 	GetLogEventsV1(ctx context.Context, in *GetLogEventsV1Request, opts ...grpc.CallOption) (*GetLogEventsV1Response, error)
+	// DeleteLogEventsV1 удаляет события журнала по фильтрам. Без фильтров - все события.
+	DeleteLogEventsV1(ctx context.Context, in *DeleteLogEventsV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type logEventsClient struct {
@@ -51,6 +55,16 @@ func (c *logEventsClient) GetLogEventsV1(ctx context.Context, in *GetLogEventsV1
 	return out, nil
 }
 
+func (c *logEventsClient) DeleteLogEventsV1(ctx context.Context, in *DeleteLogEventsV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, LogEvents_DeleteLogEventsV1_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LogEventsServer is the server API for LogEvents service.
 // All implementations must embed UnimplementedLogEventsServer
 // for forward compatibility.
@@ -60,6 +74,8 @@ type LogEventsServer interface {
 	// GetLogEventsV1 возвращает события журнала по фильтрам, сначала новые.
 	// Порции подгружаются по курсору: next_cursor из ответа передаётся в следующий запрос.
 	GetLogEventsV1(context.Context, *GetLogEventsV1Request) (*GetLogEventsV1Response, error)
+	// DeleteLogEventsV1 удаляет события журнала по фильтрам. Без фильтров - все события.
+	DeleteLogEventsV1(context.Context, *DeleteLogEventsV1Request) (*emptypb.Empty, error)
 	mustEmbedUnimplementedLogEventsServer()
 }
 
@@ -72,6 +88,9 @@ type UnimplementedLogEventsServer struct{}
 
 func (UnimplementedLogEventsServer) GetLogEventsV1(context.Context, *GetLogEventsV1Request) (*GetLogEventsV1Response, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetLogEventsV1 not implemented")
+}
+func (UnimplementedLogEventsServer) DeleteLogEventsV1(context.Context, *DeleteLogEventsV1Request) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteLogEventsV1 not implemented")
 }
 func (UnimplementedLogEventsServer) mustEmbedUnimplementedLogEventsServer() {}
 func (UnimplementedLogEventsServer) testEmbeddedByValue()                   {}
@@ -112,6 +131,24 @@ func _LogEvents_GetLogEventsV1_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LogEvents_DeleteLogEventsV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteLogEventsV1Request)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LogEventsServer).DeleteLogEventsV1(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LogEvents_DeleteLogEventsV1_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LogEventsServer).DeleteLogEventsV1(ctx, req.(*DeleteLogEventsV1Request))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LogEvents_ServiceDesc is the grpc.ServiceDesc for LogEvents service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -122,6 +159,10 @@ var LogEvents_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetLogEventsV1",
 			Handler:    _LogEvents_GetLogEventsV1_Handler,
+		},
+		{
+			MethodName: "DeleteLogEventsV1",
+			Handler:    _LogEvents_DeleteLogEventsV1_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

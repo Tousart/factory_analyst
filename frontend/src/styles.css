@@ -190,6 +190,10 @@ body {
   margin: 0 auto;
 }
 
+.screen--wide {
+  max-width: 1480px;
+}
+
 .banner {
   display: flex;
   align-items: center;
@@ -329,6 +333,27 @@ body {
   font-family: var(--mono);
   font-size: 14px;
   outline: none;
+}
+
+.input--datetime {
+  width: 200px;
+}
+
+.input--invalid {
+  border-color: var(--red);
+}
+
+/* Диапазон времени: два поля даты через тире. */
+.daterange {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.daterange__dash {
+  padding-bottom: 9px;
+  color: var(--gray-2);
 }
 
 .input:focus {
@@ -598,6 +623,56 @@ select.input {
 
 /* ---------- Журнал событий ---------- */
 
+/* Полоса периода над лентой. */
+.logbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--gray-1);
+}
+
+.logbar:focus-within {
+  border-top-color: var(--orange);
+}
+
+.logbar__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 20px;
+}
+
+.logbar__refresh {
+  margin-left: auto;
+}
+
+/* Лента слева на большую часть ширины, фильтры справа. */
+.logview {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.logview__side {
+  position: sticky;
+  top: 24px;
+}
+
+@media (max-width: 900px) {
+  .logview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .logview__side {
+    position: static;
+    order: -1;
+  }
+}
+
 .filters {
   display: flex;
   flex-direction: column;
@@ -673,6 +748,13 @@ select.input {
 
 .log__head:hover {
   background: var(--panel-2);
+}
+
+.log__time {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--gray-2);
 }
 
 .log__message {

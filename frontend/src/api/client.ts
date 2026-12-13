@@ -1,5 +1,6 @@
 import type {
   CellData,
+  DeleteLogEventsV1Request,
   GetCellStatusV1Response,
   GetLogEventsV1Request,
   GetLogEventsV1Response,
@@ -103,4 +104,9 @@ export function getLogEvents(req: GetLogEventsV1Request): Promise<GetLogEventsV1
 
   const qs = query.toString()
   return request('GET', `/v1/log_events/get${qs ? `?${qs}` : ''}`)
+}
+
+// POST /v1/log_events/delete — удалить события журнала по уровням и диапазону времени. Без фильтров — все.
+export function deleteLogEvents(req: DeleteLogEventsV1Request): Promise<void> {
+  return request('POST', '/v1/log_events/delete', req)
 }

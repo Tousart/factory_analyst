@@ -16,7 +16,7 @@ import (
 // AddCellV1 обрабатывает фрагмент данных ячейки: проверяет показатели по допускам модели,
 // сохраняет их и пересчитывает статус ячейки по всем её показателям.
 // Некорректный фрагмент (формат, неизвестная модель) - ошибка с кодом InvalidArgument.
-// После сохранения пишет в журнал DEFECT_CELL, если ячейка только что стала браком, иначе CELL_PROCESSED.
+// После сохранения пишет в журнал CELL_DEFECT, если ячейка только что стала браком, иначе CELL_PROCESSED.
 func (s *Service) AddCellV1(ctx context.Context, data *sensors.CellData) error {
 	if err := validateCellData(data); err != nil {
 		return err
@@ -62,9 +62,9 @@ func (s *Service) AddCellV1(ctx context.Context, data *sensors.CellData) error {
 	}
 
 	// Событие пишется после фиксации транзакции: при откате ячейка не обработана.
-	// Одно событие на фрагмент: DEFECT_CELL, если ячейка только что стала браком, иначе CELL_PROCESSED.
+	// Одно событие на фрагмент: CELL_DEFECT, если ячейка только что стала браком, иначе CELL_PROCESSED.
 	if becameDefect {
-		s.logEventSrv.LogEvent(ctx, models.EventLevelError, models.EventTypeDefectCell, "cell is defective",
+		s.logEventSrv.LogEvent(ctx, models.EventLevelError, models.EventTypeCellDefect, "cell is defective",
 			"cell_id", cell.ID, "batch_id", cell.BatchID, "model_id", cell.ModelID,
 			"measurements", len(measurements), "out_of_tolerance", outOfTolerance(measurements))
 		return nil

@@ -7,15 +7,15 @@ option go_package = "github.com/tousart/factory_analyst/pkg/api/log_events;log_e
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 
-message GetLogEventsV1Request {
-  // Диапазон времени события.
-  message TimeRange {
-    // Начало диапазона, включительно.
-    google.protobuf.Timestamp from = 1;
-    // Конец диапазона, включительно.
-    google.protobuf.Timestamp to = 2;
-  }
+// Диапазон времени события. Любая граница может отсутствовать.
+message TimeRange {
+  // Начало диапазона, включительно.
+  google.protobuf.Timestamp from = 1;
+  // Конец диапазона, включительно.
+  google.protobuf.Timestamp to = 2;
+}
 
+message GetLogEventsV1Request {
   // Текст события, точное совпадение. Не задан - без фильтра.
   optional string message = 1;
   // Уровни событий. Пусто - все.
@@ -42,6 +42,13 @@ message GetLogEventsV1Response {
   repeated LogEvent events = 1;
   // Курсор следующей порции. Пусто - событий больше нет.
   string next_cursor = 2;
+}
+
+message DeleteLogEventsV1Request {
+  // Уровни удаляемых событий. Пусто - все.
+  repeated EventLevel levels = 1;
+  // Время удаляемых событий. Не задано - за всё время.
+  TimeRange range = 2;
 }
 
 // Событие журнала.
@@ -73,24 +80,16 @@ enum EventLevel {
 // Тип события журнала.
 enum EventType {
   EVENT_TYPE_UNSPECIFIED = 0;
-  // Вызов gRPC-ручки завершился успешно.
-  EVENT_TYPE_GRPC_REQUEST = 1;
-  // Вызов gRPC-ручки завершился ошибкой.
-  EVENT_TYPE_GRPC_REQUEST_FAILED = 2;
-  // Консюмер топика данных датчиков запущен.
-  EVENT_TYPE_KAFKA_CONSUMER_STARTED = 3;
-  // Консюмер топика данных датчиков остановлен.
-  EVENT_TYPE_KAFKA_CONSUMER_STOPPED = 4;
-  // Ошибка чтения топика.
-  EVENT_TYPE_KAFKA_FETCH_FAILED = 5;
-  // Ошибка коммита офсетов.
-  EVENT_TYPE_KAFKA_COMMIT_FAILED = 6;
-  // Некорректное сообщение с данными ячейки отброшено.
-  EVENT_TYPE_MESSAGE_REJECTED = 7;
-  // Фрагмент ячейки не обработан из-за сбоя.
-  EVENT_TYPE_CELL_PROCESSING_FAILED = 8;
+  // Штатное событие: вызов ручки завершился успешно, консюмер запущен или остановлен.
+  EVENT_TYPE_SUCCESS = 1;
+  // Ошибка по вине клиента: некорректный запрос к ручке или некорректное сообщение из Kafka.
+  EVENT_TYPE_CLIENT_ERROR = 2;
+  // Сбой сервиса при вызове ручки.
+  EVENT_TYPE_SERVICE_ERROR = 3;
+  // Сбой сервиса при работе с Kafka: чтение топика, коммит офсетов, обработка сообщения.
+  EVENT_TYPE_CONSUMER_ERROR = 4;
   // Фрагмент ячейки обработан: показатели сохранены, статус пересчитан.
-  EVENT_TYPE_CELL_PROCESSED = 9;
+  EVENT_TYPE_CELL_PROCESSED = 5;
   // Ячейка стала браком.
-  EVENT_TYPE_DEFECT_CELL = 10;
+  EVENT_TYPE_CELL_DEFECT = 6;
 }

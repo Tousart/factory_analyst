@@ -35,15 +35,11 @@ export const EVENT_LEVEL_LABELS: Record<EventLevel, string> = {
 }
 
 export const EVENT_TYPE_LABELS: Record<EventType, string> = {
-  EVENT_TYPE_GRPC_REQUEST: 'gRPC-вызов',
-  EVENT_TYPE_GRPC_REQUEST_FAILED: 'Ошибка gRPC-вызова',
-  EVENT_TYPE_KAFKA_CONSUMER_STARTED: 'Консюмер Kafka запущен',
-  EVENT_TYPE_KAFKA_CONSUMER_STOPPED: 'Консюмер Kafka остановлен',
-  EVENT_TYPE_KAFKA_FETCH_FAILED: 'Ошибка чтения Kafka',
-  EVENT_TYPE_KAFKA_COMMIT_FAILED: 'Ошибка коммита офсетов',
-  EVENT_TYPE_MESSAGE_REJECTED: 'Сообщение отклонено',
-  EVENT_TYPE_CELL_PROCESSING_FAILED: 'Сбой обработки ячейки',
+  EVENT_TYPE_SUCCESS: 'Успешно',
+  EVENT_TYPE_CLIENT_ERROR: 'Ошибка клиента',
+  EVENT_TYPE_SERVICE_ERROR: 'Ошибка сервиса',
+  EVENT_TYPE_CONSUMER_ERROR: 'Ошибка консюмера',
   EVENT_TYPE_CELL_PROCESSED: 'Ячейка обработана',
-  EVENT_TYPE_DEFECT_CELL: 'Брак ячейки',
+  EVENT_TYPE_CELL_DEFECT: 'Брак ячейки',
   EVENT_TYPE_UNSPECIFIED: 'Неизвестный тип',
 }

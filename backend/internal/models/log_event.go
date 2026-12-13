@@ -29,29 +29,19 @@ const (
 type EventType string
 
 const (
-	// EventTypeGRPCRequest - вызов gRPC-ручки завершился успешно.
-	EventTypeGRPCRequest EventType = "GRPC_REQUEST"
-	// EventTypeGRPCRequestFailed - вызов gRPC-ручки завершился ошибкой.
-	EventTypeGRPCRequestFailed EventType = "GRPC_REQUEST_FAILED"
-
-	// EventTypeKafkaConsumerStarted - консюмер топика данных датчиков запущен.
-	EventTypeKafkaConsumerStarted EventType = "KAFKA_CONSUMER_STARTED"
-	// EventTypeKafkaConsumerStopped - консюмер топика данных датчиков остановлен.
-	EventTypeKafkaConsumerStopped EventType = "KAFKA_CONSUMER_STOPPED"
-	// EventTypeKafkaFetchFailed - ошибка чтения топика.
-	EventTypeKafkaFetchFailed EventType = "KAFKA_FETCH_FAILED"
-	// EventTypeKafkaCommitFailed - ошибка коммита офсетов.
-	EventTypeKafkaCommitFailed EventType = "KAFKA_COMMIT_FAILED"
+	// EventTypeSuccess - штатное событие: вызов ручки завершился успешно, консюмер запущен или остановлен.
+	EventTypeSuccess EventType = "SUCCESS"
+	// EventTypeClientError - ошибка по вине клиента: некорректный запрос к ручке или некорректное сообщение из Kafka.
+	EventTypeClientError EventType = "CLIENT_ERROR"
+	// EventTypeServiceError - сбой сервиса при вызове ручки.
+	EventTypeServiceError EventType = "SERVICE_ERROR"
+	// EventTypeConsumerError - сбой сервиса при работе с Kafka: чтение топика, коммит офсетов, обработка сообщения.
+	EventTypeConsumerError EventType = "CONSUMER_ERROR"
 
 	// EventTypeCellProcessed - фрагмент ячейки обработан: показатели сохранены, статус пересчитан.
 	EventTypeCellProcessed EventType = "CELL_PROCESSED"
-	// EventTypeDefectCell - ячейка стала браком: показатель фрагмента вне допуска.
-	EventTypeDefectCell EventType = "DEFECT_CELL"
-
-	// EventTypeMessageRejected - некорректное сообщение с данными ячейки отброшено.
-	EventTypeMessageRejected EventType = "MESSAGE_REJECTED"
-	// EventTypeCellProcessingFailed - фрагмент ячейки не обработан из-за сбоя (например, ошибки БД).
-	EventTypeCellProcessingFailed EventType = "CELL_PROCESSING_FAILED"
+	// EventTypeCellDefect - ячейка стала браком: показатель фрагмента вне допуска.
+	EventTypeCellDefect EventType = "CELL_DEFECT"
 )
 
 // LogEventFilter - фильтр выборки журнала событий. Пустое поле - без фильтра.
@@ -66,6 +56,14 @@ type LogEventFilter struct {
 	// Cursor - позиция, после которой (в порядке от новых к старым) читаются события.
 	Cursor *LogEventCursor
 	Limit  int
+}
+
+// LogEventDeleteFilter - какие события журнала удалить. Пустое поле - без фильтра.
+type LogEventDeleteFilter struct {
+	Levels []EventLevel
+	// From, To - границы времени события, включительно.
+	From *time.Time
+	To   *time.Time
 }
 
 // LogEventCursor - позиция события в журнале при чтении от новых к старым.

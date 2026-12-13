@@ -29,4 +29,6 @@ type LogEventRepository interface {
 	AddLogEvent(ctx context.Context, event models.LogEvent) error
 	// GetLogEvents возвращает события журнала по фильтру, от новых к старым.
 	GetLogEvents(ctx context.Context, filter models.LogEventFilter) ([]models.LogEvent, error)
+	// DeleteLogEvents удаляет события журнала по фильтру.
+	DeleteLogEvents(ctx context.Context, filter models.LogEventDeleteFilter) error
 }

@@ -35,4 +35,5 @@ func (t *Transport) RegisterGateway(ctx context.Context, mux *runtime.ServeMux, 
 
 type LogEventService interface {
 	GetLogEventsV1(ctx context.Context, req *pb.GetLogEventsV1Request) (*pb.GetLogEventsV1Response, error)
+	DeleteLogEventsV1(ctx context.Context, req *pb.DeleteLogEventsV1Request) error
 }

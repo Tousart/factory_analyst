@@ -13,7 +13,7 @@ PROTOC_GEN_GRPC_GATEWAY_VERSION := v2.31.0
 GOOGLEAPIS_COMMIT := b29d17037e889281b718bfffdeea534aed00d36f
 GOOGLEAPIS_URL := https://raw.githubusercontent.com/googleapis/googleapis/$(GOOGLEAPIS_COMMIT)
 
-.PHONY: check build run fakerun stop clean seed test generate proto-deps
+.PHONY: check build run fakerun stop clean seed psql test generate proto-deps
 
 # Проверить, что сервис собирается: собрать бинарник в каталоге пакета и сразу удалить его.
 # go clean удаляет бинарник, собранный go build (factory_analyst или factory_analyst.exe),
@@ -45,6 +45,10 @@ clean:
 seed:
 	docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -o /dev/null -U user -d factory_analyst < test_data/reference.sql
 	docker compose exec -T analyst-service wget -q -O /dev/null --post-data= http://localhost:8082/admin/reload
+
+# Открыть psql к БД сервиса в контейнере postgres (контейнеры должны быть запущены, `make run`).
+psql:
+	docker compose exec postgres psql -U user -d factory_analyst
 
 # Зависимости для grpc.
 proto-deps:
