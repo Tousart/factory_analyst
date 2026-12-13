@@ -33,4 +33,6 @@ type AdminCache interface {
 	Replace(ref models.Reference)
 	// Tolerances возвращает модели с допусками: model_id → модель.
 	Tolerances(modelIDs []int64) map[int64]models.CellModelWithTolerances
+	// CellModels возвращает модели без допусков: model_id → модель.
+	CellModels(modelIDs []int64) map[int64]models.CellModel
 }

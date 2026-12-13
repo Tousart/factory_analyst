@@ -24,6 +24,13 @@ service Admin {
     };
   }
 
+  // GetModelsV1 возвращает модели ячеек по ID: название и форму, без допусков.
+  rpc GetModelsV1(GetModelsV1Request) returns (GetModelsV1Response) {
+    option (google.api.http) = {
+      get: "/v1/admin/models/get"
+    };
+  }
+
   // DeleteCellV1 удаляет карточку ячейки и все её показатели. Ручка для тестирования.
   rpc DeleteCellV1(DeleteCellV1Request) returns (google.protobuf.Empty) {
     option (google.api.http) = {

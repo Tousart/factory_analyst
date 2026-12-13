@@ -852,3 +852,14 @@ select.input {
     font-size: 32px;
   }
 }
+
+/* ---------- Ячейки ---------- */
+
+.cell__body {
+  padding-bottom: 14px;
+}
+
+.cell__out {
+  color: var(--red);
+  font-weight: 700;
+}

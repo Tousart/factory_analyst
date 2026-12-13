@@ -22,6 +22,8 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	Analyst_AddCellV1_FullMethodName       = "/analyst.Analyst/AddCellV1"
 	Analyst_GetCellStatusV1_FullMethodName = "/analyst.Analyst/GetCellStatusV1"
+	Analyst_GetCellsV1_FullMethodName      = "/analyst.Analyst/GetCellsV1"
+	Analyst_GetCellV1_FullMethodName       = "/analyst.Analyst/GetCellV1"
 )
 
 // AnalystClient is the client API for Analyst service.
@@ -36,6 +38,11 @@ type AnalystClient interface {
 	// GetCellStatusV1 возвращает уже вычисленный статус ячейки для сервиса сортировки.
 	// Статус не пересчитывается. Если данных по ячейке нет - NOT_ENOUGH_DATA.
 	GetCellStatusV1(ctx context.Context, in *GetCellStatusV1Request, opts ...grpc.CallOption) (*GetCellStatusV1Response, error)
+	// GetCellsV1 возвращает порцию карточек ячеек, от новых к старым, и курсор следующей порции.
+	GetCellsV1(ctx context.Context, in *GetCellsV1Request, opts ...grpc.CallOption) (*GetCellsV1Response, error)
+	// GetCellV1 возвращает карточку ячейки с моделью, формой и всеми полученными показателями.
+	// Если карточки нет - NotFound.
+	GetCellV1(ctx context.Context, in *GetCellV1Request, opts ...grpc.CallOption) (*GetCellV1Response, error)
 }
 
 type analystClient struct {
@@ -66,6 +73,26 @@ func (c *analystClient) GetCellStatusV1(ctx context.Context, in *GetCellStatusV1
 	return out, nil
 }
 
+func (c *analystClient) GetCellsV1(ctx context.Context, in *GetCellsV1Request, opts ...grpc.CallOption) (*GetCellsV1Response, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCellsV1Response)
+	err := c.cc.Invoke(ctx, Analyst_GetCellsV1_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analystClient) GetCellV1(ctx context.Context, in *GetCellV1Request, opts ...grpc.CallOption) (*GetCellV1Response, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCellV1Response)
+	err := c.cc.Invoke(ctx, Analyst_GetCellV1_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AnalystServer is the server API for Analyst service.
 // All implementations must embed UnimplementedAnalystServer
 // for forward compatibility.
@@ -78,6 +105,11 @@ type AnalystServer interface {
 	// GetCellStatusV1 возвращает уже вычисленный статус ячейки для сервиса сортировки.
 	// Статус не пересчитывается. Если данных по ячейке нет - NOT_ENOUGH_DATA.
 	GetCellStatusV1(context.Context, *GetCellStatusV1Request) (*GetCellStatusV1Response, error)
+	// GetCellsV1 возвращает порцию карточек ячеек, от новых к старым, и курсор следующей порции.
+	GetCellsV1(context.Context, *GetCellsV1Request) (*GetCellsV1Response, error)
+	// GetCellV1 возвращает карточку ячейки с моделью, формой и всеми полученными показателями.
+	// Если карточки нет - NotFound.
+	GetCellV1(context.Context, *GetCellV1Request) (*GetCellV1Response, error)
 	mustEmbedUnimplementedAnalystServer()
 }
 
@@ -93,6 +125,12 @@ func (UnimplementedAnalystServer) AddCellV1(context.Context, *AddCellV1Request) 
 }
 func (UnimplementedAnalystServer) GetCellStatusV1(context.Context, *GetCellStatusV1Request) (*GetCellStatusV1Response, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCellStatusV1 not implemented")
+}
+func (UnimplementedAnalystServer) GetCellsV1(context.Context, *GetCellsV1Request) (*GetCellsV1Response, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCellsV1 not implemented")
+}
+func (UnimplementedAnalystServer) GetCellV1(context.Context, *GetCellV1Request) (*GetCellV1Response, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCellV1 not implemented")
 }
 func (UnimplementedAnalystServer) mustEmbedUnimplementedAnalystServer() {}
 func (UnimplementedAnalystServer) testEmbeddedByValue()                 {}
@@ -151,6 +189,42 @@ func _Analyst_GetCellStatusV1_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Analyst_GetCellsV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCellsV1Request)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalystServer).GetCellsV1(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Analyst_GetCellsV1_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalystServer).GetCellsV1(ctx, req.(*GetCellsV1Request))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Analyst_GetCellV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCellV1Request)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalystServer).GetCellV1(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Analyst_GetCellV1_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalystServer).GetCellV1(ctx, req.(*GetCellV1Request))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Analyst_ServiceDesc is the grpc.ServiceDesc for Analyst service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -165,6 +239,14 @@ var Analyst_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCellStatusV1",
 			Handler:    _Analyst_GetCellStatusV1_Handler,
+		},
+		{
+			MethodName: "GetCellsV1",
+			Handler:    _Analyst_GetCellsV1_Handler,
+		},
+		{
+			MethodName: "GetCellV1",
+			Handler:    _Analyst_GetCellV1_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

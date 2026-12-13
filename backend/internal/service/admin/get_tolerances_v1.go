@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/tousart/factory_analyst/internal/constants/parameter_codes"
-	"github.com/tousart/factory_analyst/internal/models"
 	pb "github.com/tousart/factory_analyst/pkg/api/admin"
 )
 
@@ -25,8 +24,8 @@ func (s *Service) GetTolerancesV1(_ context.Context, req *pb.GetTolerancesV1Requ
 		m := modelsByID[id]
 
 		model := &pb.GetTolerancesV1Response_Model{
-			Id:         m.ID,
-			Name:       m.Name,
+			Id:         m.CellModel.ID,
+			Name:       m.CellModel.Name,
 			Tolerances: make([]*pb.GetTolerancesV1Response_Model_Tolerance, 0, len(m.Tolerances)),
 		}
 
@@ -48,7 +47,7 @@ func (s *Service) GetTolerancesV1(_ context.Context, req *pb.GetTolerancesV1Requ
 
 // responseModelIDs возвращает порядок моделей в ответе:
 // ID из запроса без неизвестных и повторов, а для пустого запроса - все найденные ID по возрастанию.
-func responseModelIDs(requested []int64, found map[int64]models.CellModelWithTolerances) []int64 {
+func responseModelIDs[M any](requested []int64, found map[int64]M) []int64 {
 	res := make([]int64, 0, len(found))
 
 	if len(requested) == 0 {

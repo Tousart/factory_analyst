@@ -66,7 +66,7 @@ func (s *Service) AddCellV1(ctx context.Context, data *sensors.CellData) error {
 	if becameDefect {
 		s.logEventSrv.LogEvent(ctx, models.EventLevelError, models.EventTypeCellDefect, "cell is defective",
 			"cell_id", cell.ID, "batch_id", cell.BatchID, "model_id", cell.ModelID,
-			"measurements", len(measurements), "out_of_tolerance", outOfTolerance(measurements))
+			"count_of_measurements", len(measurements), "out_of_tolerance", outOfTolerance(measurements))
 		return nil
 	}
 

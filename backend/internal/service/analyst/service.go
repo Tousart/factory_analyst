@@ -38,11 +38,19 @@ type AnalystRepository interface {
 	GetMeasurementChecks(ctx context.Context, cellID int64) ([]models.MeasurementCheck, error)
 	// GetCellStatus возвращает статус ячейки. found = false, если карточки ячейки нет.
 	GetCellStatus(ctx context.Context, cellID int64) (status models.CellStatus, found bool, err error)
+	// GetCells возвращает карточки ячеек по фильтру, от новых к старым.
+	GetCells(ctx context.Context, filter models.CellFilter) ([]models.Cell, error)
+	// GetCell возвращает карточку ячейки. found = false, если карточки ячейки нет.
+	GetCell(ctx context.Context, cellID int64) (cell models.Cell, found bool, err error)
+	// GetMeasurements возвращает все показатели ячейки с названием и единицей.
+	GetMeasurements(ctx context.Context, cellID int64) ([]models.CellMeasurement, error)
 }
 
 type AdminService interface {
 	// GetTolerancesV1 возвращает допуски моделей.
 	GetTolerancesV1(ctx context.Context, req *adminpb.GetTolerancesV1Request) (*adminpb.GetTolerancesV1Response, error)
+	// GetModelsV1 возвращает модели ячеек: название и форму.
+	GetModelsV1(ctx context.Context, req *adminpb.GetModelsV1Request) (*adminpb.GetModelsV1Response, error)
 }
 
 type LogEventService interface {

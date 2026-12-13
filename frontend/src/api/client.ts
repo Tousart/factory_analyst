@@ -2,6 +2,10 @@ import type {
   CellData,
   DeleteLogEventsV1Request,
   GetCellStatusV1Response,
+  GetCellV1Response,
+  GetCellsV1Request,
+  GetCellsV1Response,
+  GetModelsV1Response,
   GetLogEventsV1Request,
   GetLogEventsV1Response,
   GetTolerancesV1Response,
@@ -53,6 +57,22 @@ export function getCellStatus(cellId: string): Promise<GetCellStatusV1Response> 
   return request('GET', `/v1/analyst/cell/status/get?cell_id=${encodeURIComponent(cellId)}`)
 }
 
+// GET /v1/analyst/cells/get — порция карточек ячеек, сначала новые.
+export function getCells(req: GetCellsV1Request): Promise<GetCellsV1Response> {
+  const query = new URLSearchParams()
+  if (req.cellId !== undefined) query.set('cell_id', req.cellId)
+  if (req.limit !== undefined) query.set('limit', String(req.limit))
+  if (req.cursor !== undefined) query.set('cursor', req.cursor)
+
+  const qs = query.toString()
+  return request('GET', `/v1/analyst/cells/get${qs ? `?${qs}` : ''}`)
+}
+
+// GET /v1/analyst/cell/get — карточка ячейки с моделью, формой и всеми показателями.
+export function getCell(cellId: string): Promise<GetCellV1Response> {
+  return request('GET', `/v1/analyst/cell/get?cell_id=${encodeURIComponent(cellId)}`)
+}
+
 // POST /v1/analyst/cell/add — фрагмент данных ячейки (отладочная ручка, в обход Kafka).
 export function addCell(cellData: CellData): Promise<void> {
   return request('POST', '/v1/analyst/cell/add', { cellData })
@@ -62,6 +82,12 @@ export function addCell(cellData: CellData): Promise<void> {
 export function getTolerances(modelIds: string[]): Promise<GetTolerancesV1Response> {
   const query = modelIds.map((id) => `model_ids=${encodeURIComponent(id)}`).join('&')
   return request('GET', `/v1/admin/tolerances/get${query ? `?${query}` : ''}`)
+}
+
+// GET /v1/admin/models/get — модели ячеек: название и форма. Пустой список — все модели.
+export function getModels(modelIds: string[]): Promise<GetModelsV1Response> {
+  const query = modelIds.map((id) => `model_ids=${encodeURIComponent(id)}`).join('&')
+  return request('GET', `/v1/admin/models/get${query ? `?${query}` : ''}`)
 }
 
 // POST /producer/send — фрагмент данных ячейки через тестовый продюсер: он пишет сообщение в топик Kafka,

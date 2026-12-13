@@ -4,6 +4,7 @@ package analyst;
 
 option go_package = "github.com/tousart/factory_analyst/pkg/api/analyst;analyst";
 
+import "google/protobuf/timestamp.proto";
 import "sensors/cell_data.proto";
 
 message AddCellV1Request {
@@ -19,6 +20,68 @@ message GetCellStatusV1Request {
 message GetCellStatusV1Response {
   // Статус ячейки.
   CellStatus status = 1;
+}
+
+message GetCellsV1Request {
+  // ID ячейки, точное совпадение. Не задан - все ячейки.
+  optional int64 cell_id = 1;
+  // Сколько ячеек вернуть: от 1 до 1000. Не задан - 100.
+  optional int32 limit = 2;
+  // Курсор следующей порции: next_cursor из прошлого ответа. Не задан - первая порция.
+  optional string cursor = 3;
+}
+
+message GetCellsV1Response {
+  // Ячейки, сначала новые.
+  repeated Cell cells = 1;
+  // Курсор следующей порции. Пусто - ячеек больше нет.
+  string next_cursor = 2;
+}
+
+message GetCellV1Request {
+  // ID ячейки.
+  int64 cell_id = 1;
+}
+
+message GetCellV1Response {
+  // Показатель ячейки.
+  message Measurement {
+    // Код показателя.
+    sensors.ParameterCode code = 1;
+    // Название показателя из справочника parameters.
+    string name = 2;
+    // Единица измерения показателя из справочника parameters.
+    string unit = 3;
+    // Значение.
+    double value = 4;
+    // Результат проверки по допуску в момент прихода показателя. Не задан - у модели нет допуска по показателю.
+    optional bool in_tolerance = 5;
+    // Время измерения.
+    google.protobuf.Timestamp measured_at = 6;
+  }
+
+  // Карточка ячейки.
+  Cell cell = 1;
+  // Название модели из справочника cell_models.
+  string model_name = 2;
+  // Форма модели из справочника cell_models.
+  sensors.CellType form_factor = 3;
+  // Все полученные показатели ячейки.
+  repeated Measurement measurements = 4;
+}
+
+// Карточка ячейки.
+message Cell {
+  // ID ячейки.
+  int64 id = 1;
+  // ID партии.
+  int64 batch_id = 2;
+  // ID модели ячейки.
+  int64 model_id = 3;
+  // Статус ячейки.
+  CellStatus status = 4;
+  // Когда карточка создана: пришёл первый фрагмент ячейки.
+  google.protobuf.Timestamp created_at = 5;
 }
 
 // Статус ячейки.

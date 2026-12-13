@@ -1,88 +1,94 @@
-import { useState, type FormEvent } from 'react'
-import { getCellStatus } from '../api/client'
-import { CELL_STATUS_LABELS } from '../api/labels'
-import type { CellStatus } from '../api/types'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Notice } from '../components/Notice'
 import { Panel } from '../components/Panel'
-import { useAction } from '../hooks/useAction'
 import { isId } from '../validation'
+import { CellRow } from './cell/CellRow'
+import { CellStatusPanel } from './cell/CellStatusPanel'
+import { useCellFeed, type CellFilters } from './cell/useCellFeed'
 
-interface StatusResult {
-  cellId: string
-  status: CellStatus
-  receivedAt: Date
-}
-
-async function fetchStatus(cellId: string): Promise<StatusResult> {
-  const response = await getCellStatus(cellId)
-  return { cellId, status: response.status ?? 'CELL_STATUS_UNSPECIFIED', receivedAt: new Date() }
-}
-
-// Экран информации по конкретной ячейке.
+// Экран ячеек: слева лента карточек (сначала новые) с поиском по cell_id, справа — статус ячейки по cell_id.
+// Поиск применяется по Enter или «Найти», пустая строка — все ячейки.
+// Следующая порция подгружается, когда конец ленты появляется на экране.
 export function CellScreen() {
-  const [cellId, setCellId] = useState('')
-  const { run, pending, result, error } = useAction(fetchStatus)
+  const [query, setQuery] = useState('')
+  const [filters, setFilters] = useState<CellFilters>({})
+  const { cells, loading, error, hasMore, loadMore } = useCellFeed(filters)
 
-  const valid = isId(cellId)
+  const valid = query === '' || isId(query)
 
-  const onSubmit = (e: FormEvent) => {
+  // Новый объект фильтров перезагружает ленту с первой порции, даже если фильтры не менялись.
+  const onSearch = (e: FormEvent) => {
     e.preventDefault()
-    if (valid) run(cellId)
+    if (valid) setFilters({ cellId: query === '' ? undefined : query })
   }
+  const refresh = () => setFilters((f) => ({ ...f }))
+
+  // Метка в конце ленты: когда она видна, подгружается следующая порция.
+  const sentinel = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || !hasMore || error) return
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) loadMore()
+    }, { rootMargin: '200px' })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [hasMore, error, loadMore])
 
   return (
-    <div className="screen">
-      <Panel
-        index="01"
-        title="Статус ячейки"
-        endpoint="GET /v1/analyst/cell/status/get"
-        description="Статус, который сервис уже вычислил по полученным показателям. Если данных по ячейке нет, сервис отвечает «Недостаточно данных»."
-      >
-        <form className="row" onSubmit={onSubmit}>
-          <label className="field field--grow">
-            <span className="field__label">ID ячейки (cell_id)</span>
-            <input
-              className="input input--big"
-              inputMode="numeric"
-              placeholder="например, 100001"
-              value={cellId}
-              onChange={(e) => setCellId(e.target.value.trim())}
-              autoFocus
-            />
-          </label>
-          <button className="btn btn--primary btn--big" type="submit" disabled={!valid || pending}>
-            {pending ? 'Запрос…' : 'Статус ячейки'}
-          </button>
-        </form>
-        {cellId !== '' && !valid && <p className="hint hint--warn">ID — целое положительное число.</p>}
+    <div className="screen screen--wide">
+      <div className="logview">
+        <Panel index="01" title="Ячейки" endpoint="GET /v1/analyst/cells/get">
+          <form className="row" onSubmit={onSearch}>
+            <label className="field field--grow">
+              <span className="field__label">ID ячейки (cell_id), точное совпадение</span>
+              <input
+                className="input"
+                inputMode="numeric"
+                placeholder="все ячейки"
+                value={query}
+                onChange={(e) => setQuery(e.target.value.trim())}
+              />
+            </label>
+            <button className="btn btn--primary" type="submit" disabled={!valid}>
+              Найти
+            </button>
+            <button className="btn btn--ghost" type="button" onClick={refresh}>
+              Обновить
+            </button>
+          </form>
+          {!valid && <p className="hint hint--warn">ID — целое положительное число.</p>}
 
-        {error && <Notice kind="error">{error}</Notice>}
-        {result && <StatusPlate result={result} />}
-      </Panel>
-    </div>
-  )
-}
+          {cells.length > 0 && (
+            <ul className="log">
+              {cells.map((c) => (
+                <CellRow key={c.id} cell={c} />
+              ))}
+            </ul>
+          )}
 
-const STATUS_MODIFIER: Record<CellStatus, string> = {
-  CELL_STATUS_STANDARD: 'standard',
-  CELL_STATUS_DEFECT: 'defect',
-  CELL_STATUS_NOT_ENOUGH_DATA: 'nodata',
-  CELL_STATUS_UNSPECIFIED: 'nodata',
-}
+          <div ref={sentinel} />
 
-function StatusPlate({ result }: { result: StatusResult }) {
-  const label = CELL_STATUS_LABELS[result.status]
-  return (
-    <div className={`plate plate--${STATUS_MODIFIER[result.status]}`}>
-      <div className="plate__meta">
-        <span>
-          ЯЧЕЙКА <b className="mono">#{result.cellId}</b>
-        </span>
-        <span className="mono">{result.receivedAt.toLocaleTimeString('ru-RU')}</span>
+          {error && <Notice kind="error">{error}</Notice>}
+          {error && hasMore && (
+            <div className="row">
+              <button className="btn btn--ghost" type="button" onClick={loadMore} disabled={loading}>
+                Повторить подгрузку
+              </button>
+            </div>
+          )}
+          {loading && <p className="hint">Загрузка…</p>}
+          {!loading && !error && !hasMore && (
+            <p className="hint">{cells.length === 0 ? 'Ячеек нет.' : 'Больше ячеек нет.'}</p>
+          )}
+        </Panel>
+
+        <aside className="logview__side">
+          <CellStatusPanel />
+        </aside>
       </div>
-      <div className="plate__status">{label.title}</div>
-      <div className="plate__hint">{label.hint}</div>
-      <code className="plate__code">{result.status}</code>
     </div>
   )
 }

@@ -57,12 +57,11 @@ func (r *Repository) LoadReference(ctx context.Context) (models.Reference, error
 	}
 
 	ref := models.Reference{
-		Models: make([]models.CellModelWithTolerances, 0, len(cellModels)),
+		CellModels: make([]models.CellModelWithTolerances, 0, len(cellModels)),
 	}
 	for _, m := range cellModels {
-		ref.Models = append(ref.Models, models.CellModelWithTolerances{
-			ID:         m.ID,
-			Name:       m.Name,
+		ref.CellModels = append(ref.CellModels, models.CellModelWithTolerances{
+			CellModel:  m,
 			Tolerances: tolerancesByModel[m.ID],
 		})
 	}

@@ -8,7 +8,7 @@ type ScreenKey = 'cell' | 'log' | 'admin'
 
 // Экраны в порядке ленты. Новый экран — строка здесь и блок в render ниже.
 const SCREENS: ScreenTab<ScreenKey>[] = [
-  { key: 'cell', title: 'Ячейка', subtitle: 'Статус по cell_id' },
+  { key: 'cell', title: 'Ячейки', subtitle: 'Карточки и статус' },
   { key: 'log', title: 'Журнал', subtitle: 'События сервиса' },
   { key: 'admin', title: 'Администрирование', subtitle: 'Служебные функции', admin: true },
 ]
