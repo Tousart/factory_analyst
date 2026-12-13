@@ -23,7 +23,7 @@ export function App() {
           <span className="topbar__mark">FA</span>
           <div>
             <div className="topbar__title">ИАС участка комплектации</div>
-            <div className="topbar__subtitle">Мониторинг параметров Li-ion ячеек</div>
+            <div className="topbar__subtitle">Мониторинг параметров литий-ионных ячеек</div>
           </div>
         </div>
       </header>
