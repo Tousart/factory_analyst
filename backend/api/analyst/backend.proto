@@ -7,7 +7,7 @@ option go_package = "github.com/tousart/factory_analyst/pkg/api/analyst;analyst"
 import "google/api/annotations.proto";
 import "analyst/messages.proto";
 
-// Analyst — API аналитики: выдача результатов мониторинга и допусков моделей.
+// Analyst — API аналитики: выдача результатов мониторинга, моделей ячеек и их допусков.
 service Analyst {
   // GetCellStatusV1 возвращает уже вычисленный статус ячейки для сервиса сортировки.
   // Статус не пересчитывается. Если данных по ячейке нет - NOT_ENOUGH_DATA.
@@ -37,6 +37,13 @@ service Analyst {
   rpc GetTolerancesV1(GetTolerancesV1Request) returns (GetTolerancesV1Response) {
     option (google.api.http) = {
       get: "/v1/analyst/tolerances/get"
+    };
+  }
+
+  // GetModelsV1 возвращает модели ячеек из кэша справочников: название и форму, без допусков.
+  rpc GetModelsV1(GetModelsV1Request) returns (GetModelsV1Response) {
+    option (google.api.http) = {
+      get: "/v1/analyst/models/get"
     };
   }
 }

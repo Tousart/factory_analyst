@@ -25,35 +25,40 @@ var File_analyst_backend_proto protoreflect.FileDescriptor
 
 const file_analyst_backend_proto_rawDesc = "" +
 	"\n" +
-	"\x15analyst/backend.proto\x12\aanalyst\x1a\x1cgoogle/api/annotations.proto\x1a\x16analyst/messages.proto2\xc6\x03\n" +
+	"\x15analyst/backend.proto\x12\aanalyst\x1a\x1cgoogle/api/annotations.proto\x1a\x16analyst/messages.proto2\xb0\x04\n" +
 	"\aAnalyst\x12y\n" +
 	"\x0fGetCellStatusV1\x12\x1f.analyst.GetCellStatusV1Request\x1a .analyst.GetCellStatusV1Response\"#\x82\xd3\xe4\x93\x02\x1d\x12\x1b/v1/analyst/cell/status/get\x12d\n" +
 	"\n" +
 	"GetCellsV1\x12\x1a.analyst.GetCellsV1Request\x1a\x1b.analyst.GetCellsV1Response\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/analyst/cells/get\x12`\n" +
 	"\tGetCellV1\x12\x19.analyst.GetCellV1Request\x1a\x1a.analyst.GetCellV1Response\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/analyst/cell/get\x12x\n" +
-	"\x0fGetTolerancesV1\x12\x1f.analyst.GetTolerancesV1Request\x1a .analyst.GetTolerancesV1Response\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/analyst/tolerances/getB<Z:github.com/tousart/factory_analyst/pkg/api/analyst;analystb\x06proto3"
+	"\x0fGetTolerancesV1\x12\x1f.analyst.GetTolerancesV1Request\x1a .analyst.GetTolerancesV1Response\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/analyst/tolerances/get\x12h\n" +
+	"\vGetModelsV1\x12\x1b.analyst.GetModelsV1Request\x1a\x1c.analyst.GetModelsV1Response\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/analyst/models/getB<Z:github.com/tousart/factory_analyst/pkg/api/analyst;analystb\x06proto3"
 
 var file_analyst_backend_proto_goTypes = []any{
 	(*GetCellStatusV1Request)(nil),  // 0: analyst.GetCellStatusV1Request
 	(*GetCellsV1Request)(nil),       // 1: analyst.GetCellsV1Request
 	(*GetCellV1Request)(nil),        // 2: analyst.GetCellV1Request
 	(*GetTolerancesV1Request)(nil),  // 3: analyst.GetTolerancesV1Request
-	(*GetCellStatusV1Response)(nil), // 4: analyst.GetCellStatusV1Response
-	(*GetCellsV1Response)(nil),      // 5: analyst.GetCellsV1Response
-	(*GetCellV1Response)(nil),       // 6: analyst.GetCellV1Response
-	(*GetTolerancesV1Response)(nil), // 7: analyst.GetTolerancesV1Response
+	(*GetModelsV1Request)(nil),      // 4: analyst.GetModelsV1Request
+	(*GetCellStatusV1Response)(nil), // 5: analyst.GetCellStatusV1Response
+	(*GetCellsV1Response)(nil),      // 6: analyst.GetCellsV1Response
+	(*GetCellV1Response)(nil),       // 7: analyst.GetCellV1Response
+	(*GetTolerancesV1Response)(nil), // 8: analyst.GetTolerancesV1Response
+	(*GetModelsV1Response)(nil),     // 9: analyst.GetModelsV1Response
 }
 var file_analyst_backend_proto_depIdxs = []int32{
 	0, // 0: analyst.Analyst.GetCellStatusV1:input_type -> analyst.GetCellStatusV1Request
 	1, // 1: analyst.Analyst.GetCellsV1:input_type -> analyst.GetCellsV1Request
 	2, // 2: analyst.Analyst.GetCellV1:input_type -> analyst.GetCellV1Request
 	3, // 3: analyst.Analyst.GetTolerancesV1:input_type -> analyst.GetTolerancesV1Request
-	4, // 4: analyst.Analyst.GetCellStatusV1:output_type -> analyst.GetCellStatusV1Response
-	5, // 5: analyst.Analyst.GetCellsV1:output_type -> analyst.GetCellsV1Response
-	6, // 6: analyst.Analyst.GetCellV1:output_type -> analyst.GetCellV1Response
-	7, // 7: analyst.Analyst.GetTolerancesV1:output_type -> analyst.GetTolerancesV1Response
-	4, // [4:8] is the sub-list for method output_type
-	0, // [0:4] is the sub-list for method input_type
+	4, // 4: analyst.Analyst.GetModelsV1:input_type -> analyst.GetModelsV1Request
+	5, // 5: analyst.Analyst.GetCellStatusV1:output_type -> analyst.GetCellStatusV1Response
+	6, // 6: analyst.Analyst.GetCellsV1:output_type -> analyst.GetCellsV1Response
+	7, // 7: analyst.Analyst.GetCellV1:output_type -> analyst.GetCellV1Response
+	8, // 8: analyst.Analyst.GetTolerancesV1:output_type -> analyst.GetTolerancesV1Response
+	9, // 9: analyst.Analyst.GetModelsV1:output_type -> analyst.GetModelsV1Response
+	5, // [5:10] is the sub-list for method output_type
+	0, // [0:5] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name

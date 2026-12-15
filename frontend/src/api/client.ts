@@ -84,10 +84,10 @@ export function getTolerances(modelIds: string[]): Promise<GetTolerancesV1Respon
   return request('GET', `/v1/analyst/tolerances/get${query ? `?${query}` : ''}`)
 }
 
-// GET /v1/admin/models/get — модели ячеек: название и форма. Пустой список — все модели.
+// GET /v1/analyst/models/get — модели ячеек: название и форма. Пустой список — все модели.
 export function getModels(modelIds: string[]): Promise<GetModelsV1Response> {
   const query = modelIds.map((id) => `model_ids=${encodeURIComponent(id)}`).join('&')
-  return request('GET', `/v1/admin/models/get${query ? `?${query}` : ''}`)
+  return request('GET', `/v1/analyst/models/get${query ? `?${query}` : ''}`)
 }
 
 // POST /producer/send — фрагмент данных ячейки через тестовый продюсер: он пишет сообщение в топик Kafka,

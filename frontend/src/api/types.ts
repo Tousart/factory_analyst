@@ -117,7 +117,7 @@ export interface GetTolerancesV1Response {
   models?: ModelTolerances[]
 }
 
-// admin.GetModelsV1Response.Model
+// analyst.GetModelsV1Response.Model
 export interface CellModel {
   id: string
   // Название и форма модели из справочника cell_models.
@@ -125,7 +125,7 @@ export interface CellModel {
   formFactor?: CellType
 }
 
-// admin.GetModelsV1Response
+// analyst.GetModelsV1Response
 export interface GetModelsV1Response {
   models?: CellModel[]
 }

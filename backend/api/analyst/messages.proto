@@ -97,6 +97,25 @@ message GetTolerancesV1Response {
   repeated Model models = 1;
 }
 
+message GetModelsV1Request {
+  // ID моделей. Пусто - все модели.
+  repeated int64 model_ids = 1;
+}
+
+message GetModelsV1Response {
+  message Model {
+    // ID модели.
+    int64 id = 1;
+    // Название модели из справочника cell_models.
+    string name = 2;
+    // Форма модели из справочника cell_models.
+    sensors.CellType form_factor = 3;
+  }
+
+  // Модели.
+  repeated Model models = 1;
+}
+
 // Карточка ячейки.
 message Cell {
   // ID ячейки.

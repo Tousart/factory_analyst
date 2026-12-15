@@ -145,11 +145,10 @@ func (app *App) initMiddleware() {
 func (app *App) initService() {
 	logEventSrv := slogevent.NewService(app.repository.logEventsRepo, slog.New(slog.NewTextHandler(os.Stdout, nil)))
 	metricLogEventSrv := mprometheus.NewLogEventMiddleware(logEventSrv)
-	adminSrv := sadmin.NewService(app.repository.adminRepo, app.repository.adminCache, metricLogEventSrv)
 
 	app.service = service{
-		analystSrv:        sanalyst.NewService(app.repository.analystRepo, app.repository.adminCache, adminSrv, metricLogEventSrv, app.repository.txManager),
-		adminSrv:          adminSrv,
+		analystSrv:        sanalyst.NewService(app.repository.analystRepo, app.repository.adminCache, metricLogEventSrv, app.repository.txManager),
+		adminSrv:          sadmin.NewService(app.repository.adminRepo, app.repository.adminCache, metricLogEventSrv),
 		logEventSrv:       logEventSrv,
 		metricLogEventSrv: metricLogEventSrv,
 	}

@@ -50,7 +50,7 @@ export function ClearLogPanel() {
 
   return (
     <Panel
-      index="04"
+      index="03"
       title="Очистка журнала"
       endpoint="POST /v1/log_events/delete"
       description="Удаляет события журнала выбранных уровней за выбранный период. Без выбранных уровней — все уровни. Сам вызов ручки записывается в журнал уже после очистки. Алерты не меняются."

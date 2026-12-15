@@ -662,6 +662,14 @@ select.input {
   top: 24px;
 }
 
+/* Несколько панелей столбиком: колонка выше экрана, поэтому не прилипает. */
+.logview__side--stack {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
 @media (max-width: 900px) {
   .logview {
     grid-template-columns: minmax(0, 1fr);

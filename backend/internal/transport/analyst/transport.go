@@ -38,4 +38,5 @@ type AnalystService interface {
 	GetCellsV1(ctx context.Context, req *pb.GetCellsV1Request) (*pb.GetCellsV1Response, error)
 	GetCellV1(ctx context.Context, req *pb.GetCellV1Request) (*pb.GetCellV1Response, error)
 	GetTolerancesV1(ctx context.Context, req *pb.GetTolerancesV1Request) (*pb.GetTolerancesV1Response, error)
+	GetModelsV1(ctx context.Context, req *pb.GetModelsV1Request) (*pb.GetModelsV1Response, error)
 }

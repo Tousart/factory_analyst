@@ -4,9 +4,12 @@ import { Panel } from '../components/Panel'
 import { isId } from '../validation'
 import { CellRow } from './cell/CellRow'
 import { CellStatusPanel } from './cell/CellStatusPanel'
+import { ModelsPanel } from './cell/ModelsPanel'
+import { TolerancesPanel } from './cell/TolerancesPanel'
 import { useCellFeed, type CellFilters } from './cell/useCellFeed'
 
-// Экран ячеек: слева лента карточек (сначала новые) с поиском по cell_id, справа — статус ячейки по cell_id.
+// Экран ячеек: слева лента карточек (сначала новые) с поиском по cell_id,
+// справа — статус ячейки по cell_id, допуски и информация о моделях по model_id.
 // Поиск применяется по Enter или «Найти», пустая строка — все ячейки.
 // Следующая порция подгружается, когда конец ленты появляется на экране.
 export function CellScreen() {
@@ -85,8 +88,10 @@ export function CellScreen() {
           )}
         </Panel>
 
-        <aside className="logview__side">
+        <aside className="logview__side logview__side--stack">
           <CellStatusPanel />
+          <TolerancesPanel />
+          <ModelsPanel />
         </aside>
       </div>
     </div>
