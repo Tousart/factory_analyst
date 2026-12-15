@@ -6,41 +6,6 @@ option go_package = "github.com/tousart/factory_analyst/pkg/api/admin;admin";
 
 import "sensors/cell_data.proto";
 
-message GetTolerancesV1Request {
-  // ID моделей. Пусто - все модели.
-  repeated int64 model_ids = 1;
-}
-
-message GetTolerancesV1Response {
-  message Model {
-    message Tolerance {
-      reserved 4;
-      reserved "is_required";
-
-      // Код параметра.
-      sensors.ParameterCode code = 1;
-      // Максимальное значение допуска. Не задано - границы нет.
-      optional double max_value = 2;
-      // Минимальное значение допуска. Не задано - границы нет.
-      optional double min_value = 3;
-      // Название показателя из справочника parameters.
-      string name = 5;
-      // Единица измерения показателя из справочника parameters.
-      string unit = 6;
-    }
-
-    // ID модели.
-    int64 id = 1;
-    // Допуски для каждого параметра.
-    repeated Tolerance tolerances = 2;
-    // Название модели из справочника cell_models.
-    string name = 3;
-  }
-
-  // Модели.
-  repeated Model models = 1;
-}
-
 message GetModelsV1Request {
   // ID моделей. Пусто - все модели.
   repeated int64 model_ids = 1;
@@ -63,4 +28,9 @@ message GetModelsV1Response {
 message DeleteCellV1Request {
   // ID ячейки.
   int64 cell_id = 1;
+}
+
+message AddCellV1Request {
+  // Фрагмент данных ячейки.
+  sensors.CellData cell_data = 1;
 }

@@ -20,10 +20,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Admin_Reload_FullMethodName          = "/admin.Admin/Reload"
-	Admin_GetTolerancesV1_FullMethodName = "/admin.Admin/GetTolerancesV1"
-	Admin_GetModelsV1_FullMethodName     = "/admin.Admin/GetModelsV1"
-	Admin_DeleteCellV1_FullMethodName    = "/admin.Admin/DeleteCellV1"
+	Admin_Reload_FullMethodName       = "/admin.Admin/Reload"
+	Admin_GetModelsV1_FullMethodName  = "/admin.Admin/GetModelsV1"
+	Admin_AddCellV1_FullMethodName    = "/admin.Admin/AddCellV1"
+	Admin_DeleteCellV1_FullMethodName = "/admin.Admin/DeleteCellV1"
 )
 
 // AdminClient is the client API for Admin service.
@@ -34,10 +34,11 @@ const (
 type AdminClient interface {
 	// Reload перечитывает справочники из БД и перезаписывает кэш сервиса.
 	Reload(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// GetTolerances возвращает допуски для моделей по параметрам.
-	GetTolerancesV1(ctx context.Context, in *GetTolerancesV1Request, opts ...grpc.CallOption) (*GetTolerancesV1Response, error)
 	// GetModelsV1 возвращает модели ячеек по ID: название и форму, без допусков.
 	GetModelsV1(ctx context.Context, in *GetModelsV1Request, opts ...grpc.CallOption) (*GetModelsV1Response, error)
+	// AddCellV1 принимает фрагмент данных ячейки в обход Kafka: проверяет показатели по допускам,
+	// сохраняет их в карточку ячейки и пересчитывает статус. Ручка для тестирования.
+	AddCellV1(ctx context.Context, in *AddCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// DeleteCellV1 удаляет карточку ячейки и все её показатели. Ручка для тестирования.
 	DeleteCellV1(ctx context.Context, in *DeleteCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
@@ -60,20 +61,20 @@ func (c *adminClient) Reload(ctx context.Context, in *emptypb.Empty, opts ...grp
 	return out, nil
 }
 
-func (c *adminClient) GetTolerancesV1(ctx context.Context, in *GetTolerancesV1Request, opts ...grpc.CallOption) (*GetTolerancesV1Response, error) {
+func (c *adminClient) GetModelsV1(ctx context.Context, in *GetModelsV1Request, opts ...grpc.CallOption) (*GetModelsV1Response, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetTolerancesV1Response)
-	err := c.cc.Invoke(ctx, Admin_GetTolerancesV1_FullMethodName, in, out, cOpts...)
+	out := new(GetModelsV1Response)
+	err := c.cc.Invoke(ctx, Admin_GetModelsV1_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *adminClient) GetModelsV1(ctx context.Context, in *GetModelsV1Request, opts ...grpc.CallOption) (*GetModelsV1Response, error) {
+func (c *adminClient) AddCellV1(ctx context.Context, in *AddCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetModelsV1Response)
-	err := c.cc.Invoke(ctx, Admin_GetModelsV1_FullMethodName, in, out, cOpts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Admin_AddCellV1_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -98,10 +99,11 @@ func (c *adminClient) DeleteCellV1(ctx context.Context, in *DeleteCellV1Request,
 type AdminServer interface {
 	// Reload перечитывает справочники из БД и перезаписывает кэш сервиса.
 	Reload(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
-	// GetTolerances возвращает допуски для моделей по параметрам.
-	GetTolerancesV1(context.Context, *GetTolerancesV1Request) (*GetTolerancesV1Response, error)
 	// GetModelsV1 возвращает модели ячеек по ID: название и форму, без допусков.
 	GetModelsV1(context.Context, *GetModelsV1Request) (*GetModelsV1Response, error)
+	// AddCellV1 принимает фрагмент данных ячейки в обход Kafka: проверяет показатели по допускам,
+	// сохраняет их в карточку ячейки и пересчитывает статус. Ручка для тестирования.
+	AddCellV1(context.Context, *AddCellV1Request) (*emptypb.Empty, error)
 	// DeleteCellV1 удаляет карточку ячейки и все её показатели. Ручка для тестирования.
 	DeleteCellV1(context.Context, *DeleteCellV1Request) (*emptypb.Empty, error)
 	mustEmbedUnimplementedAdminServer()
@@ -117,11 +119,11 @@ type UnimplementedAdminServer struct{}
 func (UnimplementedAdminServer) Reload(context.Context, *emptypb.Empty) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method Reload not implemented")
 }
-func (UnimplementedAdminServer) GetTolerancesV1(context.Context, *GetTolerancesV1Request) (*GetTolerancesV1Response, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetTolerancesV1 not implemented")
-}
 func (UnimplementedAdminServer) GetModelsV1(context.Context, *GetModelsV1Request) (*GetModelsV1Response, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetModelsV1 not implemented")
+}
+func (UnimplementedAdminServer) AddCellV1(context.Context, *AddCellV1Request) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method AddCellV1 not implemented")
 }
 func (UnimplementedAdminServer) DeleteCellV1(context.Context, *DeleteCellV1Request) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteCellV1 not implemented")
@@ -165,24 +167,6 @@ func _Admin_Reload_Handler(srv interface{}, ctx context.Context, dec func(interf
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Admin_GetTolerancesV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetTolerancesV1Request)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AdminServer).GetTolerancesV1(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Admin_GetTolerancesV1_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AdminServer).GetTolerancesV1(ctx, req.(*GetTolerancesV1Request))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _Admin_GetModelsV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetModelsV1Request)
 	if err := dec(in); err != nil {
@@ -197,6 +181,24 @@ func _Admin_GetModelsV1_Handler(srv interface{}, ctx context.Context, dec func(i
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AdminServer).GetModelsV1(ctx, req.(*GetModelsV1Request))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Admin_AddCellV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AddCellV1Request)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServer).AddCellV1(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Admin_AddCellV1_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServer).AddCellV1(ctx, req.(*AddCellV1Request))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -231,12 +233,12 @@ var Admin_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Admin_Reload_Handler,
 		},
 		{
-			MethodName: "GetTolerancesV1",
-			Handler:    _Admin_GetTolerancesV1_Handler,
-		},
-		{
 			MethodName: "GetModelsV1",
 			Handler:    _Admin_GetModelsV1_Handler,
+		},
+		{
+			MethodName: "AddCellV1",
+			Handler:    _Admin_AddCellV1_Handler,
 		},
 		{
 			MethodName: "DeleteCellV1",

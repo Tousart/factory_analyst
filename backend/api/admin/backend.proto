@@ -17,17 +17,19 @@ service Admin {
     };
   }
 
-  // GetTolerances возвращает допуски для моделей по параметрам.
-  rpc GetTolerancesV1(GetTolerancesV1Request) returns (GetTolerancesV1Response) {
-    option (google.api.http) = {
-      get: "/v1/admin/tolerances/get"
-    };
-  }
-
   // GetModelsV1 возвращает модели ячеек по ID: название и форму, без допусков.
   rpc GetModelsV1(GetModelsV1Request) returns (GetModelsV1Response) {
     option (google.api.http) = {
       get: "/v1/admin/models/get"
+    };
+  }
+
+  // AddCellV1 принимает фрагмент данных ячейки в обход Kafka: проверяет показатели по допускам,
+  // сохраняет их в карточку ячейки и пересчитывает статус. Ручка для тестирования.
+  rpc AddCellV1(AddCellV1Request) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/admin/cell/add"
+      body: "*"
     };
   }
 

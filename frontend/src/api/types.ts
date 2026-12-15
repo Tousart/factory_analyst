@@ -93,7 +93,7 @@ export interface GetCellV1Response {
   measurements?: CellMeasurement[]
 }
 
-// admin.GetTolerancesV1Response.Model.Tolerance
+// analyst.GetTolerancesV1Response.Model.Tolerance
 export interface Tolerance {
   code: ParameterCode
   // Название и единица показателя из справочника parameters.
@@ -104,7 +104,7 @@ export interface Tolerance {
   maxValue?: number
 }
 
-// admin.GetTolerancesV1Response.Model
+// analyst.GetTolerancesV1Response.Model
 export interface ModelTolerances {
   id: string
   // Название модели из справочника cell_models.
@@ -112,7 +112,7 @@ export interface ModelTolerances {
   tolerances?: Tolerance[]
 }
 
-// admin.GetTolerancesV1Response
+// analyst.GetTolerancesV1Response
 export interface GetTolerancesV1Response {
   models?: ModelTolerances[]
 }

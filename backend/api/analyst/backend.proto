@@ -5,20 +5,10 @@ package analyst;
 option go_package = "github.com/tousart/factory_analyst/pkg/api/analyst;analyst";
 
 import "google/api/annotations.proto";
-import "google/protobuf/empty.proto";
 import "analyst/messages.proto";
 
-// Analyst — API аналитики: приём данных ячеек и выдача результатов мониторинга.
+// Analyst — API аналитики: выдача результатов мониторинга и допусков моделей.
 service Analyst {
-  // AddCellV1 принимает фрагмент данных ячейки: проверяет показатели по допускам,
-  // сохраняет их в карточку ячейки и пересчитывает статус, если он ещё не окончательный.
-  rpc AddCellV1(AddCellV1Request) returns (google.protobuf.Empty) {
-    option (google.api.http) = {
-      post: "/v1/analyst/cell/add"
-      body: "*"
-    };
-  }
-
   // GetCellStatusV1 возвращает уже вычисленный статус ячейки для сервиса сортировки.
   // Статус не пересчитывается. Если данных по ячейке нет - NOT_ENOUGH_DATA.
   rpc GetCellStatusV1(GetCellStatusV1Request) returns (GetCellStatusV1Response) {
@@ -39,6 +29,14 @@ service Analyst {
   rpc GetCellV1(GetCellV1Request) returns (GetCellV1Response) {
     option (google.api.http) = {
       get: "/v1/analyst/cell/get"
+    };
+  }
+
+  // GetTolerancesV1 возвращает допуски моделей из кэша справочников
+  // вместе с названием модели и названием и единицей каждого показателя.
+  rpc GetTolerancesV1(GetTolerancesV1Request) returns (GetTolerancesV1Response) {
+    option (google.api.http) = {
+      get: "/v1/analyst/tolerances/get"
     };
   }
 }

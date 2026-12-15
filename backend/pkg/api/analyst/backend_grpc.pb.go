@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -20,21 +19,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Analyst_AddCellV1_FullMethodName       = "/analyst.Analyst/AddCellV1"
 	Analyst_GetCellStatusV1_FullMethodName = "/analyst.Analyst/GetCellStatusV1"
 	Analyst_GetCellsV1_FullMethodName      = "/analyst.Analyst/GetCellsV1"
 	Analyst_GetCellV1_FullMethodName       = "/analyst.Analyst/GetCellV1"
+	Analyst_GetTolerancesV1_FullMethodName = "/analyst.Analyst/GetTolerancesV1"
 )
 
 // AnalystClient is the client API for Analyst service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Analyst — API аналитики: приём данных ячеек и выдача результатов мониторинга.
+// Analyst — API аналитики: выдача результатов мониторинга и допусков моделей.
 type AnalystClient interface {
-	// AddCellV1 принимает фрагмент данных ячейки: проверяет показатели по допускам,
-	// сохраняет их в карточку ячейки и пересчитывает статус, если он ещё не окончательный.
-	AddCellV1(ctx context.Context, in *AddCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// GetCellStatusV1 возвращает уже вычисленный статус ячейки для сервиса сортировки.
 	// Статус не пересчитывается. Если данных по ячейке нет - NOT_ENOUGH_DATA.
 	GetCellStatusV1(ctx context.Context, in *GetCellStatusV1Request, opts ...grpc.CallOption) (*GetCellStatusV1Response, error)
@@ -43,6 +39,9 @@ type AnalystClient interface {
 	// GetCellV1 возвращает карточку ячейки с моделью, формой и всеми полученными показателями.
 	// Если карточки нет - NotFound.
 	GetCellV1(ctx context.Context, in *GetCellV1Request, opts ...grpc.CallOption) (*GetCellV1Response, error)
+	// GetTolerancesV1 возвращает допуски моделей из кэша справочников
+	// вместе с названием модели и названием и единицей каждого показателя.
+	GetTolerancesV1(ctx context.Context, in *GetTolerancesV1Request, opts ...grpc.CallOption) (*GetTolerancesV1Response, error)
 }
 
 type analystClient struct {
@@ -51,16 +50,6 @@ type analystClient struct {
 
 func NewAnalystClient(cc grpc.ClientConnInterface) AnalystClient {
 	return &analystClient{cc}
-}
-
-func (c *analystClient) AddCellV1(ctx context.Context, in *AddCellV1Request, opts ...grpc.CallOption) (*emptypb.Empty, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
-	err := c.cc.Invoke(ctx, Analyst_AddCellV1_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
 }
 
 func (c *analystClient) GetCellStatusV1(ctx context.Context, in *GetCellStatusV1Request, opts ...grpc.CallOption) (*GetCellStatusV1Response, error) {
@@ -93,15 +82,22 @@ func (c *analystClient) GetCellV1(ctx context.Context, in *GetCellV1Request, opt
 	return out, nil
 }
 
+func (c *analystClient) GetTolerancesV1(ctx context.Context, in *GetTolerancesV1Request, opts ...grpc.CallOption) (*GetTolerancesV1Response, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetTolerancesV1Response)
+	err := c.cc.Invoke(ctx, Analyst_GetTolerancesV1_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AnalystServer is the server API for Analyst service.
 // All implementations must embed UnimplementedAnalystServer
 // for forward compatibility.
 //
-// Analyst — API аналитики: приём данных ячеек и выдача результатов мониторинга.
+// Analyst — API аналитики: выдача результатов мониторинга и допусков моделей.
 type AnalystServer interface {
-	// AddCellV1 принимает фрагмент данных ячейки: проверяет показатели по допускам,
-	// сохраняет их в карточку ячейки и пересчитывает статус, если он ещё не окончательный.
-	AddCellV1(context.Context, *AddCellV1Request) (*emptypb.Empty, error)
 	// GetCellStatusV1 возвращает уже вычисленный статус ячейки для сервиса сортировки.
 	// Статус не пересчитывается. Если данных по ячейке нет - NOT_ENOUGH_DATA.
 	GetCellStatusV1(context.Context, *GetCellStatusV1Request) (*GetCellStatusV1Response, error)
@@ -110,6 +106,9 @@ type AnalystServer interface {
 	// GetCellV1 возвращает карточку ячейки с моделью, формой и всеми полученными показателями.
 	// Если карточки нет - NotFound.
 	GetCellV1(context.Context, *GetCellV1Request) (*GetCellV1Response, error)
+	// GetTolerancesV1 возвращает допуски моделей из кэша справочников
+	// вместе с названием модели и названием и единицей каждого показателя.
+	GetTolerancesV1(context.Context, *GetTolerancesV1Request) (*GetTolerancesV1Response, error)
 	mustEmbedUnimplementedAnalystServer()
 }
 
@@ -120,9 +119,6 @@ type AnalystServer interface {
 // pointer dereference when methods are called.
 type UnimplementedAnalystServer struct{}
 
-func (UnimplementedAnalystServer) AddCellV1(context.Context, *AddCellV1Request) (*emptypb.Empty, error) {
-	return nil, status.Error(codes.Unimplemented, "method AddCellV1 not implemented")
-}
 func (UnimplementedAnalystServer) GetCellStatusV1(context.Context, *GetCellStatusV1Request) (*GetCellStatusV1Response, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCellStatusV1 not implemented")
 }
@@ -131,6 +127,9 @@ func (UnimplementedAnalystServer) GetCellsV1(context.Context, *GetCellsV1Request
 }
 func (UnimplementedAnalystServer) GetCellV1(context.Context, *GetCellV1Request) (*GetCellV1Response, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCellV1 not implemented")
+}
+func (UnimplementedAnalystServer) GetTolerancesV1(context.Context, *GetTolerancesV1Request) (*GetTolerancesV1Response, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetTolerancesV1 not implemented")
 }
 func (UnimplementedAnalystServer) mustEmbedUnimplementedAnalystServer() {}
 func (UnimplementedAnalystServer) testEmbeddedByValue()                 {}
@@ -151,24 +150,6 @@ func RegisterAnalystServer(s grpc.ServiceRegistrar, srv AnalystServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&Analyst_ServiceDesc, srv)
-}
-
-func _Analyst_AddCellV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(AddCellV1Request)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AnalystServer).AddCellV1(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Analyst_AddCellV1_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AnalystServer).AddCellV1(ctx, req.(*AddCellV1Request))
-	}
-	return interceptor(ctx, in, info, handler)
 }
 
 func _Analyst_GetCellStatusV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -225,6 +206,24 @@ func _Analyst_GetCellV1_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Analyst_GetTolerancesV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTolerancesV1Request)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalystServer).GetTolerancesV1(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Analyst_GetTolerancesV1_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalystServer).GetTolerancesV1(ctx, req.(*GetTolerancesV1Request))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Analyst_ServiceDesc is the grpc.ServiceDesc for Analyst service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -232,10 +231,6 @@ var Analyst_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "analyst.Analyst",
 	HandlerType: (*AnalystServer)(nil),
 	Methods: []grpc.MethodDesc{
-		{
-			MethodName: "AddCellV1",
-			Handler:    _Analyst_AddCellV1_Handler,
-		},
 		{
 			MethodName: "GetCellStatusV1",
 			Handler:    _Analyst_GetCellStatusV1_Handler,
@@ -247,6 +242,10 @@ var Analyst_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCellV1",
 			Handler:    _Analyst_GetCellV1_Handler,
+		},
+		{
+			MethodName: "GetTolerancesV1",
+			Handler:    _Analyst_GetTolerancesV1_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

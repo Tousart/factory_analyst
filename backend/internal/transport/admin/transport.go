@@ -7,19 +7,23 @@ import (
 	"google.golang.org/grpc"
 
 	pb "github.com/tousart/factory_analyst/pkg/api/admin"
+	"github.com/tousart/factory_analyst/pkg/api/sensors"
 )
 
 type Transport struct {
 	pb.UnimplementedAdminServer
 
-	adminSrv AdminService
+	adminSrv   AdminService
+	analystSrv AnalystService
 }
 
 func NewTransport(
 	adminSrv AdminService,
+	analystSrv AnalystService,
 ) *Transport {
 	return &Transport{
-		adminSrv: adminSrv,
+		adminSrv:   adminSrv,
+		analystSrv: analystSrv,
 	}
 }
 
@@ -35,7 +39,10 @@ func (t *Transport) RegisterGateway(ctx context.Context, mux *runtime.ServeMux, 
 
 type AdminService interface {
 	Reload(ctx context.Context) error
-	GetTolerancesV1(ctx context.Context, req *pb.GetTolerancesV1Request) (*pb.GetTolerancesV1Response, error)
 	GetModelsV1(ctx context.Context, req *pb.GetModelsV1Request) (*pb.GetModelsV1Response, error)
 	DeleteCellV1(ctx context.Context, req *pb.DeleteCellV1Request) error
+}
+
+type AnalystService interface {
+	AddCellV1(ctx context.Context, data *sensors.CellData) error
 }

@@ -40,7 +40,7 @@ type Channel = 'direct' | 'kafka'
 const CHANNELS: Record<Channel, { title: string; endpoint: string; description: string }> = {
   direct: {
     title: 'Напрямую в сервис',
-    endpoint: 'POST /v1/analyst/cell/add',
+    endpoint: 'POST /v1/admin/cell/add',
     description:
       'Фрагмент данных ячейки в обход Kafka: сервис проверяет показатели по допускам модели, сохраняет их в карточку и пересчитывает статус. Статус после отправки — на экране «Ячейка».',
   },

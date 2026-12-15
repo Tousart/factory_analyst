@@ -125,7 +125,7 @@ func (app *App) initConnections(ctx context.Context, cfg *config.Config) error {
 func (app *App) initTransport() {
 	app.Transports = []server.Service{
 		tanalyst.NewTransport(app.service.analystSrv),
-		tadmin.NewTransport(app.service.adminSrv),
+		tadmin.NewTransport(app.service.adminSrv, app.service.analystSrv),
 		tlogevents.NewTransport(app.service.logEventSrv),
 	}
 
@@ -139,11 +139,11 @@ func (app *App) initMiddleware() {
 }
 
 func (app *App) initService() {
-	adminSrv := sadmin.NewService(app.repository.adminRepo, app.repository.adminCache)
 	logEventSrv := slogevent.NewService(app.repository.logEventsRepo, slog.New(slog.NewTextHandler(os.Stdout, nil)))
+	adminSrv := sadmin.NewService(app.repository.adminRepo, app.repository.adminCache, logEventSrv)
 
 	app.service = service{
-		analystSrv:  sanalyst.NewService(app.repository.analystRepo, adminSrv, logEventSrv, app.repository.txManager),
+		analystSrv:  sanalyst.NewService(app.repository.analystRepo, app.repository.adminCache, adminSrv, logEventSrv, app.repository.txManager),
 		adminSrv:    adminSrv,
 		logEventSrv: logEventSrv,
 	}

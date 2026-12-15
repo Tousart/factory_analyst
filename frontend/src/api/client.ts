@@ -73,15 +73,15 @@ export function getCell(cellId: string): Promise<GetCellV1Response> {
   return request('GET', `/v1/analyst/cell/get?cell_id=${encodeURIComponent(cellId)}`)
 }
 
-// POST /v1/analyst/cell/add — фрагмент данных ячейки (отладочная ручка, в обход Kafka).
+// POST /v1/admin/cell/add — фрагмент данных ячейки (отладочная ручка, в обход Kafka).
 export function addCell(cellData: CellData): Promise<void> {
-  return request('POST', '/v1/analyst/cell/add', { cellData })
+  return request('POST', '/v1/admin/cell/add', { cellData })
 }
 
-// GET /v1/admin/tolerances/get — допуски моделей. Пустой список — все модели.
+// GET /v1/analyst/tolerances/get — допуски моделей. Пустой список — все модели.
 export function getTolerances(modelIds: string[]): Promise<GetTolerancesV1Response> {
   const query = modelIds.map((id) => `model_ids=${encodeURIComponent(id)}`).join('&')
-  return request('GET', `/v1/admin/tolerances/get${query ? `?${query}` : ''}`)
+  return request('GET', `/v1/analyst/tolerances/get${query ? `?${query}` : ''}`)
 }
 
 // GET /v1/admin/models/get — модели ячеек: название и форма. Пустой список — все модели.
