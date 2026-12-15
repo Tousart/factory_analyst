@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -118,6 +119,7 @@ func (s *Server) Run() error {
 }
 
 // newGatewayServer создаёт HTTP-сервер grpc-gateway, который ходит в gRPC-сервер по его адресу.
+// На нём же висит GET /metrics - метрики для Prometheus.
 func (s *Server) newGatewayServer(ctx context.Context) (*http.Server, *grpc.ClientConn, error) {
 	conn, err := grpc.NewClient(s.Addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
@@ -125,6 +127,14 @@ func (s *Server) newGatewayServer(ctx context.Context) (*http.Server, *grpc.Clie
 	}
 
 	mux := runtime.NewServeMux()
+
+	metrics := promhttp.Handler()
+	if err := mux.HandlePath(http.MethodGet, "/metrics", func(w http.ResponseWriter, r *http.Request, _ map[string]string) {
+		metrics.ServeHTTP(w, r)
+	}); err != nil {
+		conn.Close()
+		return nil, nil, fmt.Errorf("register metrics handler: %w", err)
+	}
 
 	for _, service := range s.services {
 		if err := service.RegisterGateway(ctx, mux, conn); err != nil {

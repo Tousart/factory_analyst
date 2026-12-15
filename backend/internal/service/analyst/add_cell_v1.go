@@ -2,14 +2,12 @@ package analyst
 
 import (
 	"context"
-	"fmt"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
 	"github.com/tousart/factory_analyst/internal/constants/parameter_codes"
 	"github.com/tousart/factory_analyst/internal/models"
-	adminpb "github.com/tousart/factory_analyst/pkg/api/admin"
 	"github.com/tousart/factory_analyst/pkg/api/sensors"
 )
 
@@ -22,7 +20,7 @@ func (s *Service) AddCellV1(ctx context.Context, data *sensors.CellData) error {
 		return err
 	}
 
-	tolerances, err := s.modelTolerances(ctx, data.GetModelId())
+	tolerances, err := s.modelTolerances(data.GetModelId())
 	if err != nil {
 		return err
 	}
@@ -117,25 +115,17 @@ func validateCellData(data *sensors.CellData) error {
 	return nil
 }
 
-// modelTolerances возвращает допуски модели по коду показателя.
-func (s *Service) modelTolerances(
-	ctx context.Context,
-	modelID int64,
-) (map[sensors.ParameterCode]*adminpb.GetTolerancesV1Response_Model_Tolerance, error) {
-	resp, err := s.adminSrv.GetTolerancesV1(ctx, &adminpb.GetTolerancesV1Request{ModelIds: []int64{modelID}})
-	if err != nil {
-		return nil, fmt.Errorf("get tolerances: %w", err)
-	}
-
-	if len(resp.GetModels()) == 0 {
+// modelTolerances возвращает допуски модели из кэша справочников по коду показателя.
+// Неизвестная модель - ошибка с кодом InvalidArgument.
+func (s *Service) modelTolerances(modelID int64) (map[models.ParameterCode]models.Tolerance, error) {
+	model, ok := s.adminCache.Tolerances([]int64{modelID})[modelID]
+	if !ok {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid cell data: unknown model %d", modelID)
 	}
 
-	tolerances := resp.GetModels()[0].GetTolerances()
-
-	res := make(map[sensors.ParameterCode]*adminpb.GetTolerancesV1Response_Model_Tolerance, len(tolerances))
-	for _, t := range tolerances {
-		res[t.GetCode()] = t
+	res := make(map[models.ParameterCode]models.Tolerance, len(model.Tolerances))
+	for _, t := range model.Tolerances {
+		res[t.Code] = t
 	}
 
 	return res, nil
@@ -145,7 +135,7 @@ func (s *Service) modelTolerances(
 // Показатель без допуска сохраняется с InTolerance = nil.
 func checkMeasurements(
 	data *sensors.CellData,
-	tolerances map[sensors.ParameterCode]*adminpb.GetTolerancesV1Response_Model_Tolerance,
+	tolerances map[models.ParameterCode]models.Tolerance,
 ) []models.Measurement {
 	measuredAt := data.GetSendTime().AsTime()
 
@@ -157,9 +147,9 @@ func checkMeasurements(
 			MeasuredAt: measuredAt,
 		}
 
-		if t, ok := tolerances[m.GetCode()]; ok {
-			inTolerance := (t.MinValue == nil || m.GetValue() >= t.GetMinValue()) &&
-				(t.MaxValue == nil || m.GetValue() <= t.GetMaxValue())
+		if t, ok := tolerances[measurement.Code]; ok {
+			inTolerance := (t.Min == nil || m.GetValue() >= *t.Min) &&
+				(t.Max == nil || m.GetValue() <= *t.Max)
 			measurement.InTolerance = &inTolerance
 		}
 
@@ -204,15 +194,15 @@ func mergeChecks(stored []models.MeasurementCheck, measurements []models.Measure
 //   - есть все показатели из допусков, и все в допуске - STANDARD;
 //   - иначе NOT_ENOUGH_DATA.
 func cellStatus(
-	tolerances map[sensors.ParameterCode]*adminpb.GetTolerancesV1Response_Model_Tolerance,
+	tolerances map[models.ParameterCode]models.Tolerance,
 	checks []models.MeasurementCheck,
 ) models.CellStatus {
-	received := make(map[sensors.ParameterCode]struct{}, len(checks))
+	received := make(map[models.ParameterCode]struct{}, len(checks))
 	for _, c := range checks {
 		if c.InTolerance != nil && !*c.InTolerance {
 			return models.CellStatusDefect
 		}
-		received[parameter_codes.ParameterCodeModelToProto[c.Code]] = struct{}{}
+		received[c.Code] = struct{}{}
 	}
 
 	for code := range tolerances {

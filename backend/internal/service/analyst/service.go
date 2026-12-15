@@ -9,6 +9,7 @@ import (
 
 type Service struct {
 	analystRepo AnalystRepository
+	adminCache  AdminCache
 	adminSrv    AdminService
 	logEventSrv LogEventService
 	txManager   TxManager
@@ -16,12 +17,14 @@ type Service struct {
 
 func NewService(
 	analystRepo AnalystRepository,
+	adminCache AdminCache,
 	adminSrv AdminService,
 	logEventSrv LogEventService,
 	txManager TxManager,
 ) *Service {
 	return &Service{
 		analystRepo: analystRepo,
+		adminCache:  adminCache,
 		adminSrv:    adminSrv,
 		logEventSrv: logEventSrv,
 		txManager:   txManager,
@@ -46,9 +49,12 @@ type AnalystRepository interface {
 	GetMeasurements(ctx context.Context, cellID int64) ([]models.CellMeasurement, error)
 }
 
+type AdminCache interface {
+	// Tolerances возвращает модели с допусками: model_id → модель. Пустой список - все модели.
+	Tolerances(modelIDs []int64) map[int64]models.CellModelWithTolerances
+}
+
 type AdminService interface {
-	// GetTolerancesV1 возвращает допуски моделей.
-	GetTolerancesV1(ctx context.Context, req *adminpb.GetTolerancesV1Request) (*adminpb.GetTolerancesV1Response, error)
 	// GetModelsV1 возвращает модели ячеек: название и форму.
 	GetModelsV1(ctx context.Context, req *adminpb.GetModelsV1Request) (*adminpb.GetModelsV1Response, error)
 }

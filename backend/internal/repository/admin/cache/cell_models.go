@@ -1,10 +1,6 @@
 package cache
 
-import (
-	"log"
-
-	"github.com/tousart/factory_analyst/internal/models"
-)
+import "github.com/tousart/factory_analyst/internal/models"
 
 // CellModels возвращает модели без допусков: model_id → модель.
 // Пустой modelIDs - все модели. Неизвестных моделей в ответе нет.
@@ -27,7 +23,6 @@ func (c *Cache) CellModels(modelIDs []int64) map[int64]models.CellModel {
 	for _, id := range modelIDs {
 		m, ok := c.modelsByID[id]
 		if !ok {
-			log.Printf("model_id = %d was skipped", id)
 			continue
 		}
 

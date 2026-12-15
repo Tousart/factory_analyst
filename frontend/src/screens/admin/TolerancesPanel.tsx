@@ -32,7 +32,7 @@ export function TolerancesPanel() {
     <Panel
       index="02"
       title="Допуски моделей"
-      endpoint="GET /v1/admin/tolerances/get"
+      endpoint="GET /v1/analyst/tolerances/get"
       description="Допуски из кэша справочников сервиса. Пустое поле — все модели. «—» — границы нет."
     >
       <form className="row" onSubmit={onSubmit}>

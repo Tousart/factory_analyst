@@ -25,7 +25,7 @@ const (
 	EventLevelError   EventLevel = "ERROR"
 )
 
-// EventType - тип события журнала (log_events.event_type). На него ссылаются правила алертов (alert_rules.event_type).
+// EventType - тип события журнала (log_events.event_type). По нему считается метрика событий для правил алертов Prometheus.
 type EventType string
 
 const (

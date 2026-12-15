@@ -1,0 +1,12 @@
+# Конфиг Prometheus: откуда собирать метрики и где лежат правила алертов.
+global:
+  scrape_interval: 15s     # как часто опрашивать /metrics
+  evaluation_interval: 15s # как часто проверять правила алертов
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: analyst-service
+    static_configs:
+      - targets: ["analyst-service:8082"] # GET /metrics на порту grpc-gateway

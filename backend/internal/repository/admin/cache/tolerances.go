@@ -1,7 +1,7 @@
 package cache
 
 import (
-	"log"
+	"maps"
 
 	"github.com/tousart/factory_analyst/internal/models"
 )
@@ -15,9 +15,7 @@ func (c *Cache) Tolerances(modelIDs []int64) map[int64]models.CellModelWithToler
 	if len(modelIDs) == 0 {
 		res := make(map[int64]models.CellModelWithTolerances, len(c.modelsByID))
 
-		for id, m := range c.modelsByID {
-			res[id] = m
-		}
+		maps.Copy(res, c.modelsByID)
 
 		return res
 	}
@@ -27,7 +25,6 @@ func (c *Cache) Tolerances(modelIDs []int64) map[int64]models.CellModelWithToler
 	for _, id := range modelIDs {
 		m, ok := c.modelsByID[id]
 		if !ok {
-			log.Printf("model_id = %d was skipped", id)
 			continue
 		}
 
