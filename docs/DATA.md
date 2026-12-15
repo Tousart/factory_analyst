@@ -45,15 +45,6 @@ Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), испо
 
 Статус не понижается: `NOT_ENOUGH_DATA` → `STANDARD` → `DEFECT`. Обратно он не меняется.
 
-## `alert_level` — уровень алерта
-
-БД: `alert_rules.default_level`, `alerts.level`. Go-типа пока нет.
-
-| Значение | Смысл |
-|---|---|
-| `WARNING` | предупреждение: проблема есть, но не критична |
-| `CRITICAL` | критическая проблема: нужна немедленная реакция. В него перерастает открытый `WARNING`, если держится дольше `escalate_after_seconds` |
-
 ## `event_level` — уровень записи в журнале событий
 
 БД: `log_events.event_level`. Go: `models.EventLevel`. Proto: `log_events.EventLevel` (`EVENT_LEVEL_<значение>`), соответствие — мапы в `internal/constants/log_events`.
@@ -66,7 +57,7 @@ Proto: `sensors.ParameterCode` (`backend/api/sensors/cell_data.proto`), испо
 
 ## Типы событий журнала
 
-БД: `log_events.event_type`, `alert_rules.event_type` (текст). Go: `models.EventType`. Proto: `log_events.EventType` (`EVENT_TYPE_<значение>`), соответствие — мапы в `internal/constants/log_events`. Новый тип события — константа в `models`, значение в proto-enum, строки в обеих мапах и строка в этой таблице.
+БД: `log_events.event_type` (текст). Prometheus: метка `event_type` счётчика `factory_analyst_events_total`, по ней пишутся правила алертов в `monitoring/alerts.yml`. Go: `models.EventType`. Proto: `log_events.EventType` (`EVENT_TYPE_<значение>`), соответствие — мапы в `internal/constants/log_events`. Новый тип события — константа в `models`, значение в proto-enum, строки в обеих мапах и строка в этой таблице.
 
 | Значение | Уровень | Смысл |
 |---|---|---|

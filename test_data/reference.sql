@@ -47,20 +47,9 @@ INSERT INTO tolerances (id, model_id, parameter_id, min_value, max_value) VALUES
 ON CONFLICT (id) DO UPDATE SET model_id = EXCLUDED.model_id, parameter_id = EXCLUDED.parameter_id,
     min_value = EXCLUDED.min_value, max_value = EXCLUDED.max_value;
 
--- Правила алертов
-INSERT INTO alert_rules (id, event_type, description, threshold_count, window_seconds, default_level, escalate_after_seconds) VALUES
-    (1, 'CELL_DEFECT',    'Повышенный брак ячеек на линии',                           10, 300, 'WARNING',  600),
-    (2, 'CLIENT_ERROR',   'Много некорректных запросов и сообщений от датчиков',       5,  60, 'WARNING',  300),
-    (3, 'SERVICE_ERROR',  'Сбои сервиса при обработке запросов',                       3,  60, 'CRITICAL', NULL),
-    (4, 'CONSUMER_ERROR', 'Сбои при чтении и обработке данных датчиков из Kafka',      3,  60, 'CRITICAL', NULL)
-ON CONFLICT (id) DO UPDATE SET event_type = EXCLUDED.event_type, description = EXCLUDED.description,
-    threshold_count = EXCLUDED.threshold_count, window_seconds = EXCLUDED.window_seconds,
-    default_level = EXCLUDED.default_level, escalate_after_seconds = EXCLUDED.escalate_after_seconds;
-
 -- Счётчики identity — за явными id, чтобы вставки без id не конфликтовали с ними
 SELECT setval(pg_get_serial_sequence('parameters',  'id'), (SELECT max(id) FROM parameters));
 SELECT setval(pg_get_serial_sequence('cell_models', 'id'), (SELECT max(id) FROM cell_models));
 SELECT setval(pg_get_serial_sequence('tolerances',  'id'), (SELECT max(id) FROM tolerances));
-SELECT setval(pg_get_serial_sequence('alert_rules', 'id'), (SELECT max(id) FROM alert_rules));
 
 COMMIT;
