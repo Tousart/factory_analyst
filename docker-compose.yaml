@@ -31,6 +31,19 @@ services:
     depends_on:
       - analyst-service
 
+  # Prometheus: опрашивает analyst-service:8082/metrics и проверяет правила алертов (localhost:9090).
+  # Без тома: история метрик не сохраняется между перезапусками контейнера.
+  prometheus:
+    image: prom/prometheus:v3.9.1
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    depends_on:
+      - analyst-service
+
   # Тестовый продюсер: POST /send с CellData в JSON пишет сообщение в топик cell_data.
   # Профиль test: поднимается только в make fakerun, make run его не запускает.
   test-producer:

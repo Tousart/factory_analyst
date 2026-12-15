@@ -22,6 +22,7 @@ factory_analyst (Go) ◀──▶ PostgreSQL (данные ячеек, спра�
 Сервис управления сортировкой (шлюз API → OPC UA) ──OPC UA──▶ ПЛК сортировочной машины
 
 Веб-интерфейс аналитики (Nginx) ──REST API──▶ factory_analyst
+Prometheus ──GET /metrics──▶ factory_analyst   (метрики и правила алертов)
 ```
 
 Kafka используется только на входе. Решение о сортировке в брокер не публикуется: сортировщик сам запрашивает статус ячейки, когда она до него доезжает.
@@ -62,6 +63,8 @@ Kafka используется только на входе. Решение о �
 3. Записать выдачу статуса в журнал и вернуть статус.
 
 **3. Проверка правил алертов (периодическая джоба, раз в 15–30 секунд):**
+
+Не реализовано: правила алертов проверяет Prometheus (см. «Метрики и алерты (Prometheus)»). Таблицы `alert_rules` и `alerts` пока остаются в схеме, решение по ним — позже.
 
 Алерты относятся к работе системы в целом, а не к конкретным показателям: брак, некорректные сообщения, перехваченные паники и т. п. Код обработки только пишет события в журнал, а джоба по правилам из `alert_rules` решает, есть ли проблема.
 
@@ -129,7 +132,7 @@ Kafka используется только на входе. Решение о �
 
 ## Текущее состояние кода
 
-Проект на раннем этапе. Готовы каркас gRPC + grpc-gateway, схема БД (миграции), подключение к PostgreSQL (pgx) и кэш справочников с ручкой `Admin.Reload`. Джоба алертов пока не реализована. Ручка `Analyst.GetTolerancesV1` (`GET /v1/analyst/tolerances/get`, допуски по ID моделей) реализована. Реализована обработка фрагмента ячейки: сервисный метод `analyst.Service.AddCellV1(ctx, *sensors.CellData)` — основная логика, его вызывает консюмер Kafka. Ручка `Admin.AddCellV1` (`POST /v1/admin/cell/add`) нужна для отладки: транспорт `admin` вызывает тот же метод сервиса analyst. После фиксации транзакции он пишет в журнал одно событие на фрагмент: `CELL_DEFECT` (`ERROR`), если статус ячейки только что стал `DEFECT`, иначе `CELL_PROCESSED` (`INFO`). Переход определяется атомарно: `UpsertCell` возвращает `changed` — строка вернулась из `RETURNING`, только если карточка создана или её статус изменился. Консюмер Kafka (`internal/transport/consumer`, библиотека franz-go) читает топик `cell_data` в группе `factory_analyst`, декодирует `CellData` и вызывает `AddCellV1`. При любой ошибке она пишется в журнал событий (`CLIENT_ERROR` для некорректного сообщения, `CONSUMER_ERROR` для сбоя; запуск и остановка консюмера — `SUCCESS`), а офсет всё равно коммитится: сообщение повторно не обрабатывается. Автокоммит выключен, офсеты коммитятся после обработки каждой пачки. Консюмер запускается в `main` рядом с сервером и останавливается по сигналу до закрытия подключений. Реализована ручка статуса для сортировщика `Analyst.GetCellStatusV1` (`GET /v1/analyst/cell/status/get?cell_id=…`): читает статус из `cells`, ничего не пересчитывает, для неизвестной ячейки отвечает `NOT_ENOUGH_DATA`; выдача статуса в журнал пока не пишется. Ручка `Analyst.GetCellsV1` (`GET /v1/analyst/cells/get`) отдаёт карточки ячеек (`id`, `batch_id`, `model_id`, `status`, `created_at`) от новых к старым по `(created_at, id)`, индекс — миграция `0011`. Фильтр `cell_id` — точное совпадение. `limit` и `cursor` работают как в `GetLogEventsV1`: курсор того же формата лежит в `service/analyst/cursor.go`. Ручка `Analyst.GetCellV1` (`GET /v1/analyst/cell/get?cell_id=…`) отдаёт карточку вместе с названием и формой модели (через `adminSrv.GetModelsV1`) и всеми показателями: код, название, единица, значение, `in_tolerance`, `measured_at`. Названия показателей подставляются JOIN-ом с `parameters`. Неизвестная ячейка — `NotFound`; если модели нет в кэше, название и форма пустые.
+Проект на раннем этапе. Готовы каркас gRPC + grpc-gateway, схема БД (миграции), подключение к PostgreSQL (pgx) и кэш справочников с ручкой `Admin.Reload`. Джоба алертов не реализована: алерты считает Prometheus по метрикам сервиса. Ручка `Analyst.GetTolerancesV1` (`GET /v1/analyst/tolerances/get`, допуски по ID моделей) реализована. Реализована обработка фрагмента ячейки: сервисный метод `analyst.Service.AddCellV1(ctx, *sensors.CellData)` — основная логика, его вызывает консюмер Kafka. Ручка `Admin.AddCellV1` (`POST /v1/admin/cell/add`) нужна для отладки: транспорт `admin` вызывает тот же метод сервиса analyst. После фиксации транзакции он пишет в журнал одно событие на фрагмент: `CELL_DEFECT` (`ERROR`), если статус ячейки только что стал `DEFECT`, иначе `CELL_PROCESSED` (`INFO`). Переход определяется атомарно: `UpsertCell` возвращает `changed` — строка вернулась из `RETURNING`, только если карточка создана или её статус изменился. Консюмер Kafka (`internal/transport/consumer`, библиотека franz-go) читает топик `cell_data` в группе `factory_analyst`, декодирует `CellData` и вызывает `AddCellV1`. При любой ошибке она пишется в журнал событий (`CLIENT_ERROR` для некорректного сообщения, `CONSUMER_ERROR` для сбоя; запуск и остановка консюмера — `SUCCESS`), а офсет всё равно коммитится: сообщение повторно не обрабатывается. Автокоммит выключен, офсеты коммитятся после обработки каждой пачки. Консюмер запускается в `main` рядом с сервером и останавливается по сигналу до закрытия подключений. Реализована ручка статуса для сортировщика `Analyst.GetCellStatusV1` (`GET /v1/analyst/cell/status/get?cell_id=…`): читает статус из `cells`, ничего не пересчитывает, для неизвестной ячейки отвечает `NOT_ENOUGH_DATA`; выдача статуса в журнал пока не пишется. Ручка `Analyst.GetCellsV1` (`GET /v1/analyst/cells/get`) отдаёт карточки ячеек (`id`, `batch_id`, `model_id`, `status`, `created_at`) от новых к старым по `(created_at, id)`, индекс — миграция `0011`. Фильтр `cell_id` — точное совпадение. `limit` и `cursor` работают как в `GetLogEventsV1`: курсор того же формата лежит в `service/analyst/cursor.go`. Ручка `Analyst.GetCellV1` (`GET /v1/analyst/cell/get?cell_id=…`) отдаёт карточку вместе с названием и формой модели (через `adminSrv.GetModelsV1`) и всеми показателями: код, название, единица, значение, `in_tolerance`, `measured_at`. Названия показателей подставляются JOIN-ом с `parameters`. Неизвестная ячейка — `NotFound`; если модели нет в кэше, название и форма пустые.
 
 ### Логи и журнал событий
 
@@ -143,6 +146,15 @@ Kafka используется только на входе. Решение о �
 - Ручка `LogEvents.DeleteLogEventsV1` (`POST /v1/log_events/delete`) удаляет события журнала по фильтрам: `levels` (`repeated`, пусто — все уровни) и `range` (`TimeRange` — общее сообщение с `GetLogEventsV1`, `from`/`to` включительно, не задан — за всё время); без фильтров удаляется весь журнал. `DELETE`, не `TRUNCATE`, чтобы не блокировать параллельную запись событий. Сам её вызов middleware пишет в журнал уже после очистки. Алерты не трогает.
 - Через стандартный `log` пока пишут только `main` и `pkg/server` (до создания `app` и вне `internal`).
 - Пропуск неизвестного `model_id` в `GetTolerancesV1` и `GetModelsV1` пишут сервисы (`responseModelIDs`), а не кэш: `SUCCESS` (`INFO`), атрибут `model_id`.
+
+### Метрики и алерты (Prometheus)
+
+- Метрики пишутся только в middleware `internal/middleware/prometheus`, сервисы о Prometheus не знают.
+- `factory_analyst_events_total{event_type}` — счётчик событий журнала по типу. Его ведёт `LogEventMiddleware`: обёртка над сервисом журнала событий, которая пишет событие и увеличивает счётчик. Обёртку получают все, кто пишет события (сервисы, консюмер, `middleware/logs`), а транспорт `log_events` (чтение и удаление журнала) — исходный сервис. Так одна точка считает события и из Kafka, и из API. Новый тип события получает счётчик сам.
+- При создании обёртки счётчики всех типов из `EventTypeModelToProto` заводятся с нулём. Иначе ряд появляется только при первом событии, сразу с ненулевым значением, и `increase()` в правиле не засчитывает этот прирост.
+- `GET /metrics` висит на порту grpc-gateway (8082, `pkg/server`). Nginx его наружу не проксирует.
+- Конфиги — `monitoring/` в корне: `prometheus.yml` (опрос `analyst-service:8082` и проверка правил раз в 15 с) и `alerts.yml` (правила). Состояние алертов — `localhost:9090/alerts`. Новый алерт по событиям — только правило в `alerts.yml`: `sum(increase(factory_analyst_events_total{event_type="…"}[окно])) >= порог` с `for` против дребезга. `sum` складывает экземпляры сервиса.
+- Первый алерт — `HighDefectRate` (`warning`): 10 и больше `CELL_DEFECT` за 5 минут, условие держится минуту. Alertmanager (уведомления, эскалация) пока не подключён.
 
 ### Кэш справочников и API `admin`
 
@@ -158,7 +170,7 @@ Kafka используется только на входе. Решение о �
 - Ручки `admin` для изменения справочников (добавить модель, показатель, допуск) после записи в БД должны вызывать `Reload`.
 - Кэш локален для экземпляра сервиса: при нескольких экземплярах `Reload` нужно вызвать на каждом.
 
-Код сервиса лежит в `backend/` (там же `go.mod`), в корне репозитория остаются `Makefile`, `schemas/` (модели), `docs/` (документация), `test_data/` (тестовые справочные данные для `make seed`), `frontend/` (веб-интерфейс, см. ниже), `test_producer/` (тестовый HTTP-сервис: `POST localhost:8090/send` с `CellData` в JSON пишет сообщение в топик; отдельный Go-модуль, `sensors` берёт из `backend` через `replace`; поднимается контейнером `test-producer` в `make fakerun` или на хосте `cd test_producer && go run .`) и этот файл. Пути ниже указаны относительно `backend/`.
+Код сервиса лежит в `backend/` (там же `go.mod`), в корне репозитория остаются `Makefile`, `schemas/` (модели), `docs/` (документация), `test_data/` (тестовые справочные данные для `make seed`), `frontend/` (веб-интерфейс, см. ниже), `monitoring/` (конфиги Prometheus и правила алертов), `test_producer/` (тестовый HTTP-сервис: `POST localhost:8090/send` с `CellData` в JSON пишет сообщение в топик; отдельный Go-модуль, `sensors` берёт из `backend` через `replace`; поднимается контейнером `test-producer` в `make fakerun` или на хосте `cd test_producer && go run .`) и этот файл. Пути ниже указаны относительно `backend/`.
 
 ```
 cmd/factory_analyst/main.go   — точка входа: загрузка конфига, запуск сервера
@@ -183,7 +195,7 @@ internal/repository/admin/postgres/   — справочники в PostgreSQL
 internal/repository/admin/cache/      — справочники в памяти (кэш)
 internal/repository/log_events/postgres/ — журнал событий в PostgreSQL
 internal/constants/                   — соответствие enum-ов БД и proto (статусы, формы ячеек, коды показателей, уровни и типы событий)
-internal/middleware/                  — middleware gRPC-сервера (logs/ — логирование вызовов)
+internal/middleware/                  — middleware (logs/ — логирование вызовов gRPC, prometheus/ — метрики)
 internal/models/                      — доменные модели (общие для сервисов и репозиториев)
 ```
 
@@ -205,7 +217,7 @@ internal/models/                      — доменные модели (общ�
 ```bash
 make check        # проверить, что собирается
 make build        # собрать образы docker compose
-make run          # поднять через docker compose: PostgreSQL, миграции, Kafka (с созданием топика), analyst-service и frontend (localhost:3000)
+make run          # поднять через docker compose: PostgreSQL, миграции, Kafka (с созданием топика), analyst-service, frontend (localhost:3000) и Prometheus (localhost:9090)
 make fakerun      # то же, что make run, плюс тестовый продюсер test-producer (localhost:8090, профиль test)
 make stop         # остановить и удалить контейнеры (образы и данные БД остаются)
 make clean        # удалить всё: контейнеры, образы проекта и тома с данными БД
@@ -219,7 +231,7 @@ make generate     # перегенерировать backend/pkg/api из backen
 ## Docker
 
 - `backend/Dockerfile` — образ `analyst-service`: сборка в `golang:1.27-alpine`, бинарник запускается в `alpine`. Сгенерированный `pkg/api` берётся из репозитория, protoc в сборке не нужен.
-- `docker-compose.yaml` в корне: `postgres` (`postgres:18-alpine`), `migrations` (golang-migrate, `backend/migrations`), `kafka` (`apache/kafka`, одна нода в режиме KRaft, без тома — данные не сохраняются), `kafka-init` (создаёт топик `cell_data` на 3 партиции и завершается; автосоздание топиков выключено), `analyst-service` (порты 8080 и 8082), `frontend` (веб-интерфейс на Nginx, порт 3000), `test-producer` (тестовый продюсер, порт 8090; профиль `test`, поэтому поднимается только в `make fakerun`; образ — `test_producer/Dockerfile` с контекстом из корня репозитория, что в него попадает — `test_producer/Dockerfile.dockerignore`). `make stop`, `make clean` и `make build` вызывают compose с `--profile test`, чтобы затрагивать и продюсер. Сервисы ходят друг к другу по имени (`postgres:5432`, `kafka:9092`); с хоста Kafka доступна на `localhost:9094`. Переменные — `backend/config/docker.env`, каталог `backend/config` монтируется в `/app/config`. Данные БД — том `factory_analyst_db`; `docker compose down -v` их удаляет.
+- `docker-compose.yaml` в корне: `postgres` (`postgres:18-alpine`), `migrations` (golang-migrate, `backend/migrations`), `kafka` (`apache/kafka`, одна нода в режиме KRaft, без тома — данные не сохраняются), `kafka-init` (создаёт топик `cell_data` на 3 партиции и завершается; автосоздание топиков выключено), `analyst-service` (порты 8080 и 8082), `frontend` (веб-интерфейс на Nginx, порт 3000), `prometheus` (`prom/prometheus`, порт 9090, конфиги из `monitoring/`, без тома — история метрик не сохраняется), `test-producer` (тестовый продюсер, порт 8090; профиль `test`, поэтому поднимается только в `make fakerun`; образ — `test_producer/Dockerfile` с контекстом из корня репозитория, что в него попадает — `test_producer/Dockerfile.dockerignore`). `make stop`, `make clean` и `make build` вызывают compose с `--profile test`, чтобы затрагивать и продюсер. Сервисы ходят друг к другу по имени (`postgres:5432`, `kafka:9092`); с хоста Kafka доступна на `localhost:9094`. Переменные — `backend/config/docker.env`, каталог `backend/config` монтируется в `/app/config`. Данные БД — том `factory_analyst_db`; `docker compose down -v` их удаляет.
 - При повышении версии Go в `go.mod` поднять тег образа в Dockerfile.
 
 ## Веб-интерфейс (`frontend/`)

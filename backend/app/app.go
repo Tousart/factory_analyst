@@ -12,6 +12,7 @@ import (
 
 	"github.com/tousart/factory_analyst/config"
 	mlogs "github.com/tousart/factory_analyst/internal/middleware/logs"
+	mprometheus "github.com/tousart/factory_analyst/internal/middleware/prometheus"
 	radmincache "github.com/tousart/factory_analyst/internal/repository/admin/cache"
 	radminpg "github.com/tousart/factory_analyst/internal/repository/admin/postgres"
 	ranalystpg "github.com/tousart/factory_analyst/internal/repository/analyst/postgres"
@@ -29,9 +30,12 @@ import (
 )
 
 type service struct {
-	analystSrv  *sanalyst.Service
-	adminSrv    *sadmin.Service
+	analystSrv *sanalyst.Service
+	adminSrv   *sadmin.Service
+	// logEventSrv журнал событий без метрик: чтение и удаление журнала.
 	logEventSrv *slogevent.Service
+	// metricLogEventSrv журнал событий со счётчиком событий для Prometheus: его получают все, кто пишет события.
+	metricLogEventSrv *mprometheus.LogEventMiddleware
 }
 
 type repository struct {
@@ -129,23 +133,25 @@ func (app *App) initTransport() {
 		tlogevents.NewTransport(app.service.logEventSrv),
 	}
 
-	app.Consumer = tconsumer.NewConsumer(app.connections.Kafka, app.service.analystSrv, app.service.logEventSrv)
+	app.Consumer = tconsumer.NewConsumer(app.connections.Kafka, app.service.analystSrv, app.service.metricLogEventSrv)
 }
 
 func (app *App) initMiddleware() {
 	app.Interceptors = []grpc.UnaryServerInterceptor{
-		mlogs.UnaryServerInterceptor(app.service.logEventSrv),
+		mlogs.UnaryServerInterceptor(app.service.metricLogEventSrv),
 	}
 }
 
 func (app *App) initService() {
 	logEventSrv := slogevent.NewService(app.repository.logEventsRepo, slog.New(slog.NewTextHandler(os.Stdout, nil)))
-	adminSrv := sadmin.NewService(app.repository.adminRepo, app.repository.adminCache, logEventSrv)
+	metricLogEventSrv := mprometheus.NewLogEventMiddleware(logEventSrv)
+	adminSrv := sadmin.NewService(app.repository.adminRepo, app.repository.adminCache, metricLogEventSrv)
 
 	app.service = service{
-		analystSrv:  sanalyst.NewService(app.repository.analystRepo, app.repository.adminCache, adminSrv, logEventSrv, app.repository.txManager),
-		adminSrv:    adminSrv,
-		logEventSrv: logEventSrv,
+		analystSrv:        sanalyst.NewService(app.repository.analystRepo, app.repository.adminCache, adminSrv, metricLogEventSrv, app.repository.txManager),
+		adminSrv:          adminSrv,
+		logEventSrv:       logEventSrv,
+		metricLogEventSrv: metricLogEventSrv,
 	}
 }
 

@@ -1,0 +1,14 @@
+# Правила алертов Prometheus. Состояние алертов - localhost:9090/alerts.
+groups:
+  - name: cells
+    rules:
+      - alert: HighDefectRate
+        # Прирост счётчика событий CELL_DEFECT за 5 минут, сложенный по всем экземплярам сервиса.
+        expr: sum(increase(factory_analyst_events_total{event_type="CELL_DEFECT"}[5m])) >= 10
+        # Условие должно держаться минуту, иначе алерт не срабатывает (защита от дребезга).
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Повышенный брак ячеек на линии"
+          description: "За 5 минут браком стали {{ $value | printf \"%.0f\" }} ячеек"
