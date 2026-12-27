@@ -1,0 +1,168 @@
+{
+  "uid": "factory-analyst-batches",
+  "title": "factory_analyst: партии",
+  "description": "Число ячеек по статусам в последних партиях (PostgreSQL, таблица cells).",
+  "tags": [
+    "factory_analyst"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "hidden": true
+  },
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    {
+      "id": 1,
+      "type": "barchart",
+      "title": "Ячейки по статусам в партиях",
+      "description": "Столбец - партия, высота - всего ячеек. Последние партии по ID, самая новая справа. Период дашборда на данные не влияет.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres"
+      },
+      "gridPos": {
+        "h": 18,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  batch_id::text AS \"Партия\",\n  count(*) FILTER (WHERE status = 'STANDARD') AS \"Стандарт\",\n  count(*) FILTER (WHERE status = 'DEFECT') AS \"Брак\",\n  count(*) FILTER (WHERE status = 'NOT_ENOUGH_DATA') AS \"Недостаточно данных\",\n  count(*)::text AS \"Всего\"\nFROM cells\nWHERE batch_id IN (SELECT DISTINCT batch_id FROM cells ORDER BY batch_id DESC LIMIT $batches)\nGROUP BY batch_id\nORDER BY batch_id"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 90,
+            "axisLabel": "Ячеек"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Стандарт"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8b9098"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Брак"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e0241b"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Недостаточно данных"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#ff7a00"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Партия",
+        "orientation": "vertical",
+        "stacking": "normal",
+        "showValue": "never",
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 50,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "batches",
+        "label": "Последних партий",
+        "type": "custom",
+        "query": "10,20,50",
+        "current": {
+          "selected": true,
+          "text": "20",
+          "value": "20"
+        },
+        "options": [
+          {
+            "selected": false,
+            "text": "10",
+            "value": "10"
+          },
+          {
+            "selected": true,
+            "text": "20",
+            "value": "20"
+          },
+          {
+            "selected": false,
+            "text": "50",
+            "value": "50"
+          }
+        ],
+        "multi": false,
+        "includeAll": false,
+        "hide": 0
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  }
+}

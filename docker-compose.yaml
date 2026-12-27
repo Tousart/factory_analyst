@@ -44,7 +44,23 @@ services:
     depends_on:
       - analyst-service
 
-  # Grafana: дашборды по метрикам Prometheus (localhost:3001). Источник данных и дашборды
+  # Создаёт пользователя БД для Grafana (только чтение таблицы cells) и завершается.
+  grafana-db-user:
+    image: postgres:18-alpine
+    container_name: grafana-db-user
+    env_file:
+      - ./backend/config/docker.env
+      - ./monitoring/grafana/db.env
+    volumes:
+      - ./monitoring/grafana/db_user.sql:/db_user.sql:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - PGPASSWORD="$$POSTGRES_PASSWORD" psql -q -v ON_ERROR_STOP=1 -h "$$POSTGRES_HOST" -p "$$POSTGRES_PORT" -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -f /db_user.sql
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+
+  # Grafana: дашборды по метрикам Prometheus и данным PostgreSQL (localhost:3001). Источники данных и дашборды
   # заданы файлами из monitoring/grafana; просмотр без входа, редактирование - admin/admin.
   # Без тома: правки из интерфейса не сохраняются, дашборд меняется в JSON-файле.
   grafana:
@@ -52,6 +68,8 @@ services:
     container_name: grafana
     ports:
       - "3001:3000"
+    env_file:
+      - ./monitoring/grafana/db.env
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
@@ -65,7 +83,10 @@ services:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
-      - prometheus
+      prometheus:
+        condition: service_started
+      grafana-db-user:
+        condition: service_completed_successfully
 
   # Тестовый продюсер: POST /send с CellData в JSON пишет сообщение в топик cell_data.
   # Профиль test: поднимается только в make fakerun, make run его не запускает.
