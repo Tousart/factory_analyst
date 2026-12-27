@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 
+	grpcprom "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/grpc"
@@ -54,6 +55,10 @@ type App struct {
 
 	// Interceptors middleware gRPC-сервера, вызываются в порядке списка.
 	Interceptors []grpc.UnaryServerInterceptor
+
+	// GRPCMetrics метрики вызовов gRPC-ручек для Prometheus (RPS, ошибки, длительность).
+	// После создания сервера на нём вызывается InitializeMetrics, чтобы ряды всех ручек появились с нулём.
+	GRPCMetrics *grpcprom.ServerMetrics
 
 	// Consumer консюмер топика данных датчиков.
 	Consumer *tconsumer.Consumer
@@ -137,7 +142,11 @@ func (app *App) initTransport() {
 }
 
 func (app *App) initMiddleware() {
+	app.GRPCMetrics = mprometheus.NewGRPCServerMetrics()
+
+	// Метрики первыми: длительность вызова включает и запись в журнал.
 	app.Interceptors = []grpc.UnaryServerInterceptor{
+		app.GRPCMetrics.UnaryServerInterceptor(),
 		mlogs.UnaryServerInterceptor(app.service.metricLogEventSrv),
 	}
 }
@@ -145,11 +154,10 @@ func (app *App) initMiddleware() {
 func (app *App) initService() {
 	logEventSrv := slogevent.NewService(app.repository.logEventsRepo, slog.New(slog.NewTextHandler(os.Stdout, nil)))
 	metricLogEventSrv := mprometheus.NewLogEventMiddleware(logEventSrv)
-	adminSrv := sadmin.NewService(app.repository.adminRepo, app.repository.adminCache, metricLogEventSrv)
 
 	app.service = service{
-		analystSrv:        sanalyst.NewService(app.repository.analystRepo, app.repository.adminCache, adminSrv, metricLogEventSrv, app.repository.txManager),
-		adminSrv:          adminSrv,
+		analystSrv:        sanalyst.NewService(app.repository.analystRepo, app.repository.adminCache, metricLogEventSrv, app.repository.txManager),
+		adminSrv:          sadmin.NewService(app.repository.adminRepo, app.repository.adminCache, metricLogEventSrv),
 		logEventSrv:       logEventSrv,
 		metricLogEventSrv: metricLogEventSrv,
 	}

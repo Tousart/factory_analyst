@@ -1,0 +1,11 @@
+# Дашборды Grafana берутся из JSON-файлов monitoring/grafana/dashboards (смонтированы в /var/lib/grafana/dashboards).
+# Правка дашборда - правка JSON-файла: изменения, сделанные в интерфейсе Grafana, при перезапуске не сохраняются.
+apiVersion: 1
+
+providers:
+  - name: factory_analyst
+    folder: factory_analyst
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

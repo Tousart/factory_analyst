@@ -34,8 +34,6 @@ type AdminRepository interface {
 type AdminCache interface {
 	// Replace перезаписывает кэш справочников.
 	Replace(ref models.Reference)
-	// CellModels возвращает модели без допусков: model_id → модель.
-	CellModels(modelIDs []int64) map[int64]models.CellModel
 }
 
 type LogEventService interface {

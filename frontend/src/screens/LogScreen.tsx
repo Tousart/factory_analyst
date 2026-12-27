@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { checkRange, hasRangeErrors } from '../components/DateRangeFields'
 import { Notice } from '../components/Notice'
 import { Panel } from '../components/Panel'
+import { AlertsPanel } from './log/AlertsPanel'
 import { LogEventRow } from './log/LogEventRow'
 import { LogFiltersPanel } from './log/LogFiltersPanel'
 import { LogPeriodBar } from './log/LogPeriodBar'
 import { DEFAULT_DRAFT, draftToFilters, type LogFilterDraft } from './log/filters'
 import { useLogFeed, type LogFilters } from './log/useLogFeed'
 
-// Экран журнала событий: сверху период и «Обновить», слева лента (сначала новые), справа фильтры.
+// Экран журнала событий: сверху период и «Обновить», слева лента (сначала новые), справа фильтры и алерты.
 // Изменения фильтров попадают в ленту только по «Обновить».
 // Следующая порция подгружается, когда конец ленты появляется на экране.
 export function LogScreen() {
@@ -69,6 +70,7 @@ export function LogScreen() {
 
         <aside className="logview__side">
           <LogFiltersPanel draft={draft} onChange={changeDraft} />
+          <AlertsPanel />
         </aside>
       </div>
     </div>

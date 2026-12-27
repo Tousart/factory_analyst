@@ -49,6 +49,12 @@ func NewServer(addr, gatewayAddr string, interceptors []grpc.UnaryServerIntercep
 	}
 }
 
+// GetServiceInfo отдаёт зарегистрированные на gRPC-сервере сервисы и их методы
+// (по ним, например, заводятся ряды метрик всех ручек).
+func (s *Server) GetServiceInfo() map[string]grpc.ServiceInfo {
+	return s.grpcServer.GetServiceInfo()
+}
+
 // Run поднимает gRPC-сервер и grpc-gateway и блокируется до SIGINT/SIGTERM,
 // после чего даёт активным запросам shutdownTimeout на завершение.
 func (s *Server) Run() error {

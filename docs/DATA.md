@@ -6,7 +6,7 @@
 
 ## `form_factor` — форма ячейки
 
-БД: `cell_models.form_factor`. Go: `models.FormFactor`. Proto: `sensors.CellType` — в сообщении Kafka и в API `admin` (`GetModelsV1`) и `analyst` (`GetCellV1`); соответствие — `FormFactorModelToProto` в `internal/constants/form_factors`.
+БД: `cell_models.form_factor`. Go: `models.FormFactor`. Proto: `sensors.CellType` — в сообщении Kafka и в API `analyst` (`GetModelsV1`, `GetCellV1`); соответствие — `FormFactorModelToProto` в `internal/constants/form_factors`.
 
 | Значение | Go-константа | Значение в Kafka | Смысл |
 |---|---|---|---|

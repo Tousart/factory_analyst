@@ -12,3 +12,16 @@ groups:
         annotations:
           summary: "Повышенный брак ячеек на линии"
           description: "За 5 минут браком стали {{ $value | printf \"%.0f\" }} ячеек"
+
+  - name: service
+    rules:
+      - alert: ServiceDown
+        # up ставит сам Prometheus: 0 - экземпляр сервиса не ответил на опрос /metrics.
+        expr: up{job="analyst-service"} == 0
+        # Минута без ответа, чтобы не срабатывать на обычный перезапуск контейнера.
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Сервис аналитики недоступен"
+          description: "{{ $labels.instance }} не отвечает на опрос метрик: данные ячеек не обрабатываются, остальные алерты могут не сработать"

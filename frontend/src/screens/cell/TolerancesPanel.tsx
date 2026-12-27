@@ -3,18 +3,13 @@ import { getTolerances } from '../../api/client'
 import { Notice } from '../../components/Notice'
 import { Panel } from '../../components/Panel'
 import { useAction } from '../../hooks/useAction'
-import { isId } from '../../validation'
-
-// Разбирает список ID моделей через запятую или пробел. null — в списке есть некорректный ID.
-function parseIds(input: string): string[] | null {
-  const ids = input.split(/[\s,;]+/).filter(Boolean)
-  return ids.every(isId) ? ids : null
-}
+import { parseIds } from '../../validation'
 
 function formatBound(value: number | undefined): string {
   return value === undefined || value === null ? '—' : String(value)
 }
 
+// Допуски моделей по model_id из кэша справочников сервиса.
 export function TolerancesPanel() {
   const [input, setInput] = useState('')
   const { run, pending, result, error } = useAction(getTolerances)
@@ -30,7 +25,7 @@ export function TolerancesPanel() {
 
   return (
     <Panel
-      index="02"
+      index="03"
       title="Допуски моделей"
       endpoint="GET /v1/analyst/tolerances/get"
       description="Допуски из кэша справочников сервиса. Пустое поле — все модели. «—» — границы нет."

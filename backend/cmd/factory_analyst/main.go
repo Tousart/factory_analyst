@@ -28,19 +28,24 @@ func main() {
 
 	// Консюмер останавливается по сигналу или когда сервер завершился с ошибкой.
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 
 	var wg sync.WaitGroup
 	wg.Go(func() {
 		a.Consumer.Run(ctx)
 	})
 
-	if err := server.NewServer(
+	srv := server.NewServer(
 		cfg.Host(),
 		cfg.GatewayHost(),
 		a.Interceptors,
 		a.Transports,
-	).Run(); err != nil {
+	)
+
+	// Ряды метрик gRPC заводятся с нулём для всех ручек сервера,
+	// иначе ряд появится только при первом вызове и rate() не засчитает этот прирост.
+	a.GRPCMetrics.InitializeMetrics(srv)
+
+	if err := srv.Run(); err != nil {
 		log.Println("Error starting app: ", err)
 	}
 

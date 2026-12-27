@@ -1,4 +1,4 @@
-import type { CellStatus, CellType, EventLevel, EventType } from './types'
+import type { AlertState, CellStatus, CellType, EventLevel, EventType } from './types'
 
 // Подписи значений перечислений для интерфейса. Смысл значений — docs/DATA.md.
 // Названия показателей и моделей сюда не входят: они приходят с бэкенда из справочников.
@@ -42,4 +42,11 @@ export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   EVENT_TYPE_CELL_PROCESSED: 'Ячейка обработана',
   EVENT_TYPE_CELL_DEFECT: 'Брак ячейки',
   EVENT_TYPE_UNSPECIFIED: 'Неизвестный тип',
+}
+
+export const ALERT_STATE_LABELS: Record<AlertState, string> = {
+  inactive: 'Норма',
+  pending: 'Ожидает',
+  firing: 'Сработал',
+  unknown: 'Неизвестно',
 }

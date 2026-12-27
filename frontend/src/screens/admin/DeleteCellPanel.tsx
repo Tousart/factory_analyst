@@ -21,7 +21,7 @@ export function DeleteCellPanel() {
 
   return (
     <Panel
-      index="03"
+      index="02"
       title="Удаление ячейки"
       endpoint="POST /v1/admin/cell/delete"
       description="Ручка для тестирования: удаляет карточку ячейки и все её показатели. Журнал событий и алерты не меняются. Удаление несуществующей ячейки не считается ошибкой."

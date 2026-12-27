@@ -1,0 +1,19 @@
+# Источник данных Grafana: PostgreSQL сервиса, пользователь только для чтения таблицы cells.
+# Имя и пароль - monitoring/grafana/db.env. uid задан явно, на него ссылаются дашборды.
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL
+    uid: postgres
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: $GRAFANA_DB_USER
+    editable: false
+    jsonData:
+      database: factory_analyst
+      sslmode: disable
+      maxOpenConns: 5
+      maxIdleConns: 2
+    secureJsonData:
+      password: $GRAFANA_DB_PASSWORD

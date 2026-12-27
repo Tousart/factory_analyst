@@ -660,6 +660,19 @@ select.input {
 .logview__side {
   position: sticky;
   top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  /* Колонка выше экрана прокручивается сама: иначе её низ не увидеть, пока лента подгружается. */
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+/* Несколько панелей столбиком: колонка выше экрана, поэтому не прилипает. */
+.logview__side--stack {
+  position: static;
+  max-height: none;
+  overflow-y: visible;
 }
 
 @media (max-width: 900px) {
@@ -670,6 +683,8 @@ select.input {
   .logview__side {
     position: static;
     order: -1;
+    max-height: none;
+    overflow-y: visible;
   }
 }
 
@@ -853,6 +868,62 @@ select.input {
   }
 }
 
+/* ---------- Алерты ---------- */
+
+.alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerts__item {
+  padding: 10px 14px;
+  background: var(--panel-2);
+  border-left: 4px solid var(--gray-1);
+  font-size: 14px;
+}
+
+.alerts__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.alerts__state {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gray-2);
+}
+
+.alerts__details {
+  margin-top: 6px;
+}
+
+.alerts__item--pending,
+.alerts__item--unknown {
+  border-left-color: var(--orange);
+}
+.alerts__item--pending .alerts__state,
+.alerts__item--unknown .alerts__state {
+  color: var(--orange);
+}
+
+.alerts__item--firing {
+  border-left-color: var(--red);
+  background: rgba(224, 36, 27, 0.08);
+}
+.alerts__item--firing .alerts__state {
+  color: var(--red);
+}
+
 /* ---------- Ячейки ---------- */
 
 .cell__body {
@@ -862,4 +933,15 @@ select.input {
 .cell__out {
   color: var(--red);
   font-weight: 700;
+}
+
+/* ---------- Партии ---------- */
+
+.batch__defect {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.batch__nodata {
+  color: var(--orange);
 }

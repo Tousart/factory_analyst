@@ -22,14 +22,16 @@ const (
 	Analyst_GetCellStatusV1_FullMethodName = "/analyst.Analyst/GetCellStatusV1"
 	Analyst_GetCellsV1_FullMethodName      = "/analyst.Analyst/GetCellsV1"
 	Analyst_GetCellV1_FullMethodName       = "/analyst.Analyst/GetCellV1"
+	Analyst_GetBatchesV1_FullMethodName    = "/analyst.Analyst/GetBatchesV1"
 	Analyst_GetTolerancesV1_FullMethodName = "/analyst.Analyst/GetTolerancesV1"
+	Analyst_GetModelsV1_FullMethodName     = "/analyst.Analyst/GetModelsV1"
 )
 
 // AnalystClient is the client API for Analyst service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Analyst — API аналитики: выдача результатов мониторинга и допусков моделей.
+// Analyst — API аналитики: выдача результатов мониторинга, моделей ячеек и их допусков.
 type AnalystClient interface {
 	// GetCellStatusV1 возвращает уже вычисленный статус ячейки для сервиса сортировки.
 	// Статус не пересчитывается. Если данных по ячейке нет - NOT_ENOUGH_DATA.
@@ -39,9 +41,14 @@ type AnalystClient interface {
 	// GetCellV1 возвращает карточку ячейки с моделью, формой и всеми полученными показателями.
 	// Если карточки нет - NotFound.
 	GetCellV1(ctx context.Context, in *GetCellV1Request, opts ...grpc.CallOption) (*GetCellV1Response, error)
+	// GetBatchesV1 возвращает порцию партий с числом ячеек по статусам, по убыванию ID партии,
+	// и курсор следующей порции.
+	GetBatchesV1(ctx context.Context, in *GetBatchesV1Request, opts ...grpc.CallOption) (*GetBatchesV1Response, error)
 	// GetTolerancesV1 возвращает допуски моделей из кэша справочников
 	// вместе с названием модели и названием и единицей каждого показателя.
 	GetTolerancesV1(ctx context.Context, in *GetTolerancesV1Request, opts ...grpc.CallOption) (*GetTolerancesV1Response, error)
+	// GetModelsV1 возвращает модели ячеек из кэша справочников: название и форму, без допусков.
+	GetModelsV1(ctx context.Context, in *GetModelsV1Request, opts ...grpc.CallOption) (*GetModelsV1Response, error)
 }
 
 type analystClient struct {
@@ -82,6 +89,16 @@ func (c *analystClient) GetCellV1(ctx context.Context, in *GetCellV1Request, opt
 	return out, nil
 }
 
+func (c *analystClient) GetBatchesV1(ctx context.Context, in *GetBatchesV1Request, opts ...grpc.CallOption) (*GetBatchesV1Response, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetBatchesV1Response)
+	err := c.cc.Invoke(ctx, Analyst_GetBatchesV1_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *analystClient) GetTolerancesV1(ctx context.Context, in *GetTolerancesV1Request, opts ...grpc.CallOption) (*GetTolerancesV1Response, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetTolerancesV1Response)
@@ -92,11 +109,21 @@ func (c *analystClient) GetTolerancesV1(ctx context.Context, in *GetTolerancesV1
 	return out, nil
 }
 
+func (c *analystClient) GetModelsV1(ctx context.Context, in *GetModelsV1Request, opts ...grpc.CallOption) (*GetModelsV1Response, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetModelsV1Response)
+	err := c.cc.Invoke(ctx, Analyst_GetModelsV1_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AnalystServer is the server API for Analyst service.
 // All implementations must embed UnimplementedAnalystServer
 // for forward compatibility.
 //
-// Analyst — API аналитики: выдача результатов мониторинга и допусков моделей.
+// Analyst — API аналитики: выдача результатов мониторинга, моделей ячеек и их допусков.
 type AnalystServer interface {
 	// GetCellStatusV1 возвращает уже вычисленный статус ячейки для сервиса сортировки.
 	// Статус не пересчитывается. Если данных по ячейке нет - NOT_ENOUGH_DATA.
@@ -106,9 +133,14 @@ type AnalystServer interface {
 	// GetCellV1 возвращает карточку ячейки с моделью, формой и всеми полученными показателями.
 	// Если карточки нет - NotFound.
 	GetCellV1(context.Context, *GetCellV1Request) (*GetCellV1Response, error)
+	// GetBatchesV1 возвращает порцию партий с числом ячеек по статусам, по убыванию ID партии,
+	// и курсор следующей порции.
+	GetBatchesV1(context.Context, *GetBatchesV1Request) (*GetBatchesV1Response, error)
 	// GetTolerancesV1 возвращает допуски моделей из кэша справочников
 	// вместе с названием модели и названием и единицей каждого показателя.
 	GetTolerancesV1(context.Context, *GetTolerancesV1Request) (*GetTolerancesV1Response, error)
+	// GetModelsV1 возвращает модели ячеек из кэша справочников: название и форму, без допусков.
+	GetModelsV1(context.Context, *GetModelsV1Request) (*GetModelsV1Response, error)
 	mustEmbedUnimplementedAnalystServer()
 }
 
@@ -128,8 +160,14 @@ func (UnimplementedAnalystServer) GetCellsV1(context.Context, *GetCellsV1Request
 func (UnimplementedAnalystServer) GetCellV1(context.Context, *GetCellV1Request) (*GetCellV1Response, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCellV1 not implemented")
 }
+func (UnimplementedAnalystServer) GetBatchesV1(context.Context, *GetBatchesV1Request) (*GetBatchesV1Response, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBatchesV1 not implemented")
+}
 func (UnimplementedAnalystServer) GetTolerancesV1(context.Context, *GetTolerancesV1Request) (*GetTolerancesV1Response, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTolerancesV1 not implemented")
+}
+func (UnimplementedAnalystServer) GetModelsV1(context.Context, *GetModelsV1Request) (*GetModelsV1Response, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetModelsV1 not implemented")
 }
 func (UnimplementedAnalystServer) mustEmbedUnimplementedAnalystServer() {}
 func (UnimplementedAnalystServer) testEmbeddedByValue()                 {}
@@ -206,6 +244,24 @@ func _Analyst_GetCellV1_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Analyst_GetBatchesV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBatchesV1Request)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalystServer).GetBatchesV1(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Analyst_GetBatchesV1_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalystServer).GetBatchesV1(ctx, req.(*GetBatchesV1Request))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Analyst_GetTolerancesV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetTolerancesV1Request)
 	if err := dec(in); err != nil {
@@ -220,6 +276,24 @@ func _Analyst_GetTolerancesV1_Handler(srv interface{}, ctx context.Context, dec 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AnalystServer).GetTolerancesV1(ctx, req.(*GetTolerancesV1Request))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Analyst_GetModelsV1_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetModelsV1Request)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalystServer).GetModelsV1(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Analyst_GetModelsV1_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalystServer).GetModelsV1(ctx, req.(*GetModelsV1Request))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -244,8 +318,16 @@ var Analyst_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Analyst_GetCellV1_Handler,
 		},
 		{
+			MethodName: "GetBatchesV1",
+			Handler:    _Analyst_GetBatchesV1_Handler,
+		},
+		{
 			MethodName: "GetTolerancesV1",
 			Handler:    _Analyst_GetTolerancesV1_Handler,
+		},
+		{
+			MethodName: "GetModelsV1",
+			Handler:    _Analyst_GetModelsV1_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -2,14 +2,13 @@ package analyst
 
 import (
 	"context"
-	"fmt"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/tousart/factory_analyst/internal/constants/form_factors"
 	"github.com/tousart/factory_analyst/internal/constants/parameter_codes"
-	adminpb "github.com/tousart/factory_analyst/pkg/api/admin"
 	pb "github.com/tousart/factory_analyst/pkg/api/analyst"
 )
 
@@ -36,20 +35,14 @@ func (s *Service) GetCellV1(ctx context.Context, req *pb.GetCellV1Request) (*pb.
 		return nil, err
 	}
 
-	refs, err := s.adminSrv.GetModelsV1(ctx, &adminpb.GetModelsV1Request{ModelIds: []int64{cell.ModelID}})
-	if err != nil {
-		return nil, fmt.Errorf("get models: %w", err)
-	}
-
 	resp := &pb.GetCellV1Response{
 		Cell:         pbCell,
 		Measurements: make([]*pb.GetCellV1Response_Measurement, 0, len(measurements)),
 	}
 
-	if len(refs.GetModels()) > 0 {
-		model := refs.GetModels()[0]
-		resp.ModelName = model.GetName()
-		resp.FormFactor = model.GetFormFactor()
+	if model, ok := s.adminCache.CellModels([]int64{cell.ModelID})[cell.ModelID]; ok {
+		resp.ModelName = model.Name
+		resp.FormFactor = form_factors.FormFactorModelToProto[model.FormFactor]
 	}
 
 	for _, m := range measurements {

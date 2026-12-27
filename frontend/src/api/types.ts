@@ -70,6 +70,30 @@ export interface GetCellsV1Response {
   nextCursor?: string
 }
 
+// analyst.GetBatchesV1Request. Незаданное поле не передаётся.
+export interface GetBatchesV1Request {
+  // Точное совпадение. Не задан — все партии.
+  batchId?: string
+  limit?: number
+  cursor?: string
+}
+
+// analyst.GetBatchesV1Response.Batch — партия и число её ячеек по статусам (int64 строкой).
+export interface Batch {
+  id: string
+  total: string
+  standard: string
+  defect: string
+  notEnoughData: string
+}
+
+// analyst.GetBatchesV1Response
+export interface GetBatchesV1Response {
+  batches?: Batch[]
+  // Пусто — партий больше нет.
+  nextCursor?: string
+}
+
 // analyst.GetCellV1Response.Measurement
 export interface CellMeasurement {
   code?: ParameterCode
@@ -117,7 +141,7 @@ export interface GetTolerancesV1Response {
   models?: ModelTolerances[]
 }
 
-// admin.GetModelsV1Response.Model
+// analyst.GetModelsV1Response.Model
 export interface CellModel {
   id: string
   // Название и форма модели из справочника cell_models.
@@ -125,7 +149,7 @@ export interface CellModel {
   formFactor?: CellType
 }
 
-// admin.GetModelsV1Response
+// analyst.GetModelsV1Response
 export interface GetModelsV1Response {
   models?: CellModel[]
 }
@@ -194,4 +218,29 @@ export interface DeleteLogEventsV1Request {
   levels: EventLevel[]
   // Не задан — за всё время.
   range?: TimeRange
+}
+
+// Состояние правила алерта в Prometheus: pending — условие выполняется, но ещё не дольше for;
+// unknown — правило ещё не проверялось.
+export type AlertState = 'inactive' | 'pending' | 'firing' | 'unknown'
+
+// Активный алерт правила. Аннотации — с подставленными значениями.
+export interface ActiveAlert {
+  labels: Record<string, string>
+  annotations: Record<string, string>
+  activeAt: string
+}
+
+// Правило алерта из monitoring/alerts.yml. Аннотации — шаблоны, как в файле.
+export interface AlertRule {
+  name: string
+  state: AlertState
+  health: 'ok' | 'err' | 'unknown'
+  annotations: Record<string, string>
+  alerts: ActiveAlert[]
+}
+
+// Ответ HTTP API Prometheus (не grpc-gateway), только нужные поля.
+export interface PrometheusRulesResponse {
+  data: { groups: { rules: AlertRule[] }[] }
 }

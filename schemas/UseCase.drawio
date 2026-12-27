@@ -1,0 +1,154 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="usecase" name="Use case — подсистема мониторинга">
+    <mxGraphModel dx="1800" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1650" pageHeight="1160" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;verticalAlign=top;fontStyle=1;fontSize=15;spacingTop=8;fontFamily=Helvetica;" value="Подсистема мониторинга параметров литий-ионных ячеек" vertex="1">
+          <mxGeometry x="260" y="20" width="1090" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell id="a_op" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fontStyle=1;fontFamily=Helvetica;" value="Оператор-технолог" vertex="1">
+          <mxGeometry x="110" y="270" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a_eng" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fontStyle=1;fontFamily=Helvetica;" value="Инженер-технолог" vertex="1">
+          <mxGeometry x="110" y="800" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a_agg" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fontStyle=1;fontFamily=Helvetica;" value="Сервис агрегирования&lt;br&gt;показателей датчиков" vertex="1">
+          <mxGeometry x="1470" y="260" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a_sort" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#000000;fontSize=13;fontStyle=1;fontFamily=Helvetica;" value="Сервис управления&lt;br&gt;сортировкой" vertex="1">
+          <mxGeometry x="1470" y="700" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_cells" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Просмотреть ленту ячеек" vertex="1">
+          <mxGeometry x="300" y="70" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_op_uc_cells" parent="1" source="a_op" target="uc_cells" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_card" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Просмотреть карточку ячейки и её показатели" vertex="1">
+          <mxGeometry x="340" y="160" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_op_uc_card" parent="1" source="a_op" target="uc_card" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_status" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Проверить статус ячейки" vertex="1">
+          <mxGeometry x="360" y="250" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_op_uc_status" parent="1" source="a_op" target="uc_status" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_log" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Просмотреть журнал событий" vertex="1">
+          <mxGeometry x="360" y="340" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_op_uc_log" parent="1" source="a_op" target="uc_log" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_batch" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Просмотреть отчёты и графики по партии" vertex="1">
+          <mxGeometry x="340" y="430" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_op_uc_batch" parent="1" source="a_op" target="uc_batch" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_alerts" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Просмотреть алерты" vertex="1">
+          <mxGeometry x="300" y="520" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_op_uc_alerts" parent="1" source="a_op" target="uc_alerts" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_models" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Вести модели ячеек" vertex="1">
+          <mxGeometry x="300" y="640" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_eng_uc_models" parent="1" source="a_eng" target="uc_models" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_params" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Вести каталог показателей" vertex="1">
+          <mxGeometry x="340" y="730" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_eng_uc_params" parent="1" source="a_eng" target="uc_params" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_tol" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Вести допуски моделей (ГОСТ Р МЭК 61960-3-2019)" vertex="1">
+          <mxGeometry x="360" y="820" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_eng_uc_tol" parent="1" source="a_eng" target="uc_tol" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_tpl" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Вести шаблоны отчётов" vertex="1">
+          <mxGeometry x="340" y="910" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_eng_uc_tpl" parent="1" source="a_eng" target="uc_tpl" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_clear" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Очистить журнал событий" vertex="1">
+          <mxGeometry x="300" y="1000" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_eng_uc_clear" parent="1" source="a_eng" target="uc_clear" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_send" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Передать данные датчика по ячейке (Kafka)" vertex="1">
+          <mxGeometry x="1050" y="200" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_models_get" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Получить справочник моделей ячеек" vertex="1">
+          <mxGeometry x="1050" y="370" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_req" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Запросить статус ячейки" vertex="1">
+          <mxGeometry x="1050" y="700" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_agg_send" parent="1" source="a_agg" target="uc_send" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_agg_models" parent="1" source="a_agg" target="uc_models_get" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_sort_req" parent="1" source="a_sort" target="uc_req" edge="1" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontFamily=Helvetica;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_validate" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Проверить формат сообщения и идентификаторы ячейки" vertex="1">
+          <mxGeometry x="690" y="70" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_reject" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Отклонить некорректное сообщение" vertex="1">
+          <mxGeometry x="690" y="160" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_check" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Проверить показатели по допускам модели" vertex="1">
+          <mxGeometry x="690" y="250" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_calc" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Определить и сохранить статус ячейки" vertex="1">
+          <mxGeometry x="690" y="340" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_logwrite" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Записать событие в журнал" vertex="1">
+          <mxGeometry x="690" y="500" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_reload" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontFamily=Helvetica;" value="Обновить кэш справочников" vertex="1">
+          <mxGeometry x="690" y="730" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="i_send_validate" parent="1" source="uc_send" target="uc_validate" edge="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x_reject_send" parent="1" source="uc_reject" target="uc_send" edge="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;" value="«extend»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i_send_check" parent="1" source="uc_send" target="uc_check" edge="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i_send_calc" parent="1" source="uc_send" target="uc_calc" edge="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i_send_log" parent="1" source="uc_send" target="uc_logwrite" edge="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i_req_log" parent="1" source="uc_req" target="uc_logwrite" edge="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i_models_reload" parent="1" source="uc_models" target="uc_reload" edge="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i_params_reload" parent="1" source="uc_params" target="uc_reload" edge="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i_tol_reload" parent="1" source="uc_tol" target="uc_reload" edge="1" style="endArrow=open;endFill=0;dashed=1;html=1;rounded=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

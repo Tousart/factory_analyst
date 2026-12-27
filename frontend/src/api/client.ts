@@ -1,6 +1,9 @@
 import type {
+  AlertRule,
   CellData,
   DeleteLogEventsV1Request,
+  GetBatchesV1Request,
+  GetBatchesV1Response,
   GetCellStatusV1Response,
   GetCellV1Response,
   GetCellsV1Request,
@@ -9,6 +12,7 @@ import type {
   GetLogEventsV1Request,
   GetLogEventsV1Response,
   GetTolerancesV1Response,
+  PrometheusRulesResponse,
 } from './types'
 
 // Ошибка ответа сервиса. grpc-gateway отдаёт тело {"code": <gRPC-код>, "message": "..."}.
@@ -73,6 +77,17 @@ export function getCell(cellId: string): Promise<GetCellV1Response> {
   return request('GET', `/v1/analyst/cell/get?cell_id=${encodeURIComponent(cellId)}`)
 }
 
+// GET /v1/analyst/batches/get — порция партий с числом ячеек по статусам, по убыванию ID.
+export function getBatches(req: GetBatchesV1Request): Promise<GetBatchesV1Response> {
+  const query = new URLSearchParams()
+  if (req.batchId !== undefined) query.set('batch_id', req.batchId)
+  if (req.limit !== undefined) query.set('limit', String(req.limit))
+  if (req.cursor !== undefined) query.set('cursor', req.cursor)
+
+  const qs = query.toString()
+  return request('GET', `/v1/analyst/batches/get${qs ? `?${qs}` : ''}`)
+}
+
 // POST /v1/admin/cell/add — фрагмент данных ячейки (отладочная ручка, в обход Kafka).
 export function addCell(cellData: CellData): Promise<void> {
   return request('POST', '/v1/admin/cell/add', { cellData })
@@ -84,10 +99,10 @@ export function getTolerances(modelIds: string[]): Promise<GetTolerancesV1Respon
   return request('GET', `/v1/analyst/tolerances/get${query ? `?${query}` : ''}`)
 }
 
-// GET /v1/admin/models/get — модели ячеек: название и форма. Пустой список — все модели.
+// GET /v1/analyst/models/get — модели ячеек: название и форма. Пустой список — все модели.
 export function getModels(modelIds: string[]): Promise<GetModelsV1Response> {
   const query = modelIds.map((id) => `model_ids=${encodeURIComponent(id)}`).join('&')
-  return request('GET', `/v1/admin/models/get${query ? `?${query}` : ''}`)
+  return request('GET', `/v1/analyst/models/get${query ? `?${query}` : ''}`)
 }
 
 // POST /producer/send — фрагмент данных ячейки через тестовый продюсер: он пишет сообщение в топик Kafka,
@@ -135,4 +150,10 @@ export function getLogEvents(req: GetLogEventsV1Request): Promise<GetLogEventsV1
 // POST /v1/log_events/delete — удалить события журнала по уровням и диапазону времени. Без фильтров — все.
 export function deleteLogEvents(req: DeleteLogEventsV1Request): Promise<void> {
   return request('POST', '/v1/log_events/delete', req)
+}
+
+// GET /prometheus/api/v1/rules — правила алертов и их состояние из Prometheus.
+export async function getAlertRules(): Promise<AlertRule[]> {
+  const res = await request<PrometheusRulesResponse>('GET', '/prometheus/api/v1/rules?type=alert')
+  return res.data.groups.flatMap((group) => group.rules)
 }

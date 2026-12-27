@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { ScreenTabs, type ScreenTab } from './components/ScreenTabs'
 import { AdminScreen } from './screens/AdminScreen'
+import { BatchScreen } from './screens/BatchScreen'
 import { CellScreen } from './screens/CellScreen'
 import { LogScreen } from './screens/LogScreen'
 
-type ScreenKey = 'cell' | 'log' | 'admin'
+type ScreenKey = 'cell' | 'batch' | 'log' | 'admin'
 
 // Экраны в порядке ленты. Новый экран — строка здесь и блок в render ниже.
 const SCREENS: ScreenTab<ScreenKey>[] = [
   { key: 'cell', title: 'Ячейки', subtitle: 'Карточки и статус' },
+  { key: 'batch', title: 'Партии', subtitle: 'Ячейки по статусам' },
   { key: 'log', title: 'Журнал', subtitle: 'События сервиса' },
   { key: 'admin', title: 'Администрирование', subtitle: 'Служебные функции', admin: true },
 ]
@@ -34,6 +36,9 @@ export function App() {
         {/* Все экраны остаются на странице, неактивные скрыты: так при переключении не теряется их состояние. */}
         <div hidden={screen !== 'cell'}>
           <CellScreen />
+        </div>
+        <div hidden={screen !== 'batch'}>
+          <BatchScreen />
         </div>
         <div hidden={screen !== 'log'}>
           <LogScreen />

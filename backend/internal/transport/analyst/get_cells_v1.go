@@ -9,7 +9,7 @@ import (
 	pb "github.com/tousart/factory_analyst/pkg/api/analyst"
 )
 
-// maxLimit - максимальное число ячеек в одной порции.
+// maxLimit - максимальное число ячеек или партий в одной порции.
 const maxLimit = 1000
 
 func (t *Transport) GetCellsV1(ctx context.Context, req *pb.GetCellsV1Request) (*pb.GetCellsV1Response, error) {
