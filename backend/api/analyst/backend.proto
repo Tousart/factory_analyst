@@ -32,6 +32,14 @@ service Analyst {
     };
   }
 
+  // GetBatchesV1 возвращает порцию партий с числом ячеек по статусам, по убыванию ID партии,
+  // и курсор следующей порции.
+  rpc GetBatchesV1(GetBatchesV1Request) returns (GetBatchesV1Response) {
+    option (google.api.http) = {
+      get: "/v1/analyst/batches/get"
+    };
+  }
+
   // GetTolerancesV1 возвращает допуски моделей из кэша справочников
   // вместе с названием модели и названием и единицей каждого показателя.
   rpc GetTolerancesV1(GetTolerancesV1Request) returns (GetTolerancesV1Response) {

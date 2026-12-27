@@ -2,6 +2,8 @@ import type {
   AlertRule,
   CellData,
   DeleteLogEventsV1Request,
+  GetBatchesV1Request,
+  GetBatchesV1Response,
   GetCellStatusV1Response,
   GetCellV1Response,
   GetCellsV1Request,
@@ -73,6 +75,17 @@ export function getCells(req: GetCellsV1Request): Promise<GetCellsV1Response> {
 // GET /v1/analyst/cell/get — карточка ячейки с моделью, формой и всеми показателями.
 export function getCell(cellId: string): Promise<GetCellV1Response> {
   return request('GET', `/v1/analyst/cell/get?cell_id=${encodeURIComponent(cellId)}`)
+}
+
+// GET /v1/analyst/batches/get — порция партий с числом ячеек по статусам, по убыванию ID.
+export function getBatches(req: GetBatchesV1Request): Promise<GetBatchesV1Response> {
+  const query = new URLSearchParams()
+  if (req.batchId !== undefined) query.set('batch_id', req.batchId)
+  if (req.limit !== undefined) query.set('limit', String(req.limit))
+  if (req.cursor !== undefined) query.set('cursor', req.cursor)
+
+  const qs = query.toString()
+  return request('GET', `/v1/analyst/batches/get${qs ? `?${qs}` : ''}`)
 }
 
 // POST /v1/admin/cell/add — фрагмент данных ячейки (отладочная ручка, в обход Kafka).

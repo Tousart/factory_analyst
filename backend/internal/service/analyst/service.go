@@ -41,6 +41,8 @@ type AnalystRepository interface {
 	GetCells(ctx context.Context, filter models.CellFilter) ([]models.Cell, error)
 	// GetCell возвращает карточку ячейки. found = false, если карточки ячейки нет.
 	GetCell(ctx context.Context, cellID int64) (cell models.Cell, found bool, err error)
+	// GetBatches возвращает партии с числом ячеек по статусам, по убыванию ID партии.
+	GetBatches(ctx context.Context, filter models.BatchFilter) ([]models.BatchStats, error)
 	// GetMeasurements возвращает все показатели ячейки с названием и единицей.
 	GetMeasurements(ctx context.Context, cellID int64) ([]models.CellMeasurement, error)
 }

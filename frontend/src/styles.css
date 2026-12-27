@@ -934,3 +934,14 @@ select.input {
   color: var(--red);
   font-weight: 700;
 }
+
+/* ---------- Партии ---------- */
+
+.batch__defect {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.batch__nodata {
+  color: var(--orange);
+}

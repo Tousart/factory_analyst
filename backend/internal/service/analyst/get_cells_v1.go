@@ -11,7 +11,7 @@ import (
 	pb "github.com/tousart/factory_analyst/pkg/api/analyst"
 )
 
-// defaultLimit - сколько ячеек отдаётся, если limit в запросе не задан.
+// defaultLimit - сколько ячеек или партий отдаётся, если limit в запросе не задан.
 const defaultLimit = 20
 
 // GetCellsV1 возвращает порцию карточек ячеек, от новых к старым,

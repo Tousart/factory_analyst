@@ -70,6 +70,30 @@ export interface GetCellsV1Response {
   nextCursor?: string
 }
 
+// analyst.GetBatchesV1Request. Незаданное поле не передаётся.
+export interface GetBatchesV1Request {
+  // Точное совпадение. Не задан — все партии.
+  batchId?: string
+  limit?: number
+  cursor?: string
+}
+
+// analyst.GetBatchesV1Response.Batch — партия и число её ячеек по статусам (int64 строкой).
+export interface Batch {
+  id: string
+  total: string
+  standard: string
+  defect: string
+  notEnoughData: string
+}
+
+// analyst.GetBatchesV1Response
+export interface GetBatchesV1Response {
+  batches?: Batch[]
+  // Пусто — партий больше нет.
+  nextCursor?: string
+}
+
 // analyst.GetCellV1Response.Measurement
 export interface CellMeasurement {
   code?: ParameterCode

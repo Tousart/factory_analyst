@@ -20,7 +20,7 @@ message GetCellStatusV1Response {
 message GetCellsV1Request {
   // ID ячейки, точное совпадение. Не задан - все ячейки.
   optional int64 cell_id = 1;
-  // Сколько ячеек вернуть: от 1 до 1000. Не задан - 100.
+  // Сколько ячеек вернуть: от 1 до 1000. Не задан - 20.
   optional int32 limit = 2;
   // Курсор следующей порции: next_cursor из прошлого ответа. Не задан - первая порция.
   optional string cursor = 3;
@@ -63,6 +63,36 @@ message GetCellV1Response {
   sensors.CellType form_factor = 3;
   // Все полученные показатели ячейки.
   repeated Measurement measurements = 4;
+}
+
+message GetBatchesV1Request {
+  // ID партии, точное совпадение. Не задан - все партии.
+  optional int64 batch_id = 1;
+  // Сколько партий вернуть: от 1 до 1000. Не задан - 20.
+  optional int32 limit = 2;
+  // Курсор следующей порции: next_cursor из прошлого ответа. Не задан - первая порция.
+  optional string cursor = 3;
+}
+
+message GetBatchesV1Response {
+  // Партия и число её ячеек по статусам.
+  message Batch {
+    // ID партии.
+    int64 id = 1;
+    // Сколько всего ячеек в партии.
+    int64 total = 2;
+    // Сколько ячеек со статусом «Стандарт».
+    int64 standard = 3;
+    // Сколько ячеек со статусом «Брак».
+    int64 defect = 4;
+    // Сколько ячеек со статусом «Недостаточно данных».
+    int64 not_enough_data = 5;
+  }
+
+  // Партии, по убыванию ID.
+  repeated Batch batches = 1;
+  // Курсор следующей порции. Пусто - партий больше нет.
+  string next_cursor = 2;
 }
 
 message GetTolerancesV1Request {
