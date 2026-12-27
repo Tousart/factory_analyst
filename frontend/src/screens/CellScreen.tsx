@@ -10,7 +10,7 @@ import { useCellFeed, type CellFilters } from './cell/useCellFeed'
 
 // Экран ячеек: слева лента карточек (сначала новые) с поиском по cell_id,
 // справа — статус ячейки по cell_id, допуски и информация о моделях по model_id.
-// Поиск применяется по Enter или «Найти», пустая строка — все ячейки.
+// Поиск применяется по Enter или «Обновить», пустая строка — все ячейки.
 // Следующая порция подгружается, когда конец ленты появляется на экране.
 export function CellScreen() {
   const [query, setQuery] = useState('')
@@ -24,7 +24,6 @@ export function CellScreen() {
     e.preventDefault()
     if (valid) setFilters({ cellId: query === '' ? undefined : query })
   }
-  const refresh = () => setFilters((f) => ({ ...f }))
 
   // Метка в конце ленты: когда она видна, подгружается следующая порция.
   const sentinel = useRef<HTMLDivElement>(null)
@@ -56,9 +55,6 @@ export function CellScreen() {
               />
             </label>
             <button className="btn btn--primary" type="submit" disabled={!valid}>
-              Найти
-            </button>
-            <button className="btn btn--ghost" type="button" onClick={refresh}>
               Обновить
             </button>
           </form>

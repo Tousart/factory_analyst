@@ -1,4 +1,5 @@
 import type {
+  AlertRule,
   CellData,
   DeleteLogEventsV1Request,
   GetCellStatusV1Response,
@@ -9,6 +10,7 @@ import type {
   GetLogEventsV1Request,
   GetLogEventsV1Response,
   GetTolerancesV1Response,
+  PrometheusRulesResponse,
 } from './types'
 
 // Ошибка ответа сервиса. grpc-gateway отдаёт тело {"code": <gRPC-код>, "message": "..."}.
@@ -135,4 +137,10 @@ export function getLogEvents(req: GetLogEventsV1Request): Promise<GetLogEventsV1
 // POST /v1/log_events/delete — удалить события журнала по уровням и диапазону времени. Без фильтров — все.
 export function deleteLogEvents(req: DeleteLogEventsV1Request): Promise<void> {
   return request('POST', '/v1/log_events/delete', req)
+}
+
+// GET /prometheus/api/v1/rules — правила алертов и их состояние из Prometheus.
+export async function getAlertRules(): Promise<AlertRule[]> {
+  const res = await request<PrometheusRulesResponse>('GET', '/prometheus/api/v1/rules?type=alert')
+  return res.data.groups.flatMap((group) => group.rules)
 }

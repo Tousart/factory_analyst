@@ -44,6 +44,29 @@ services:
     depends_on:
       - analyst-service
 
+  # Grafana: дашборды по метрикам Prometheus (localhost:3001). Источник данных и дашборды
+  # заданы файлами из monitoring/grafana; просмотр без входа, редактирование - admin/admin.
+  # Без тома: правки из интерфейса не сохраняются, дашборд меняется в JSON-файле.
+  grafana:
+    image: grafana/grafana:13.4.1
+    container_name: grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/service.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
   # Тестовый продюсер: POST /send с CellData в JSON пишет сообщение в топик cell_data.
   # Профиль test: поднимается только в make fakerun, make run его не запускает.
   test-producer:

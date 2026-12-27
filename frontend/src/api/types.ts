@@ -195,3 +195,28 @@ export interface DeleteLogEventsV1Request {
   // Не задан — за всё время.
   range?: TimeRange
 }
+
+// Состояние правила алерта в Prometheus: pending — условие выполняется, но ещё не дольше for;
+// unknown — правило ещё не проверялось.
+export type AlertState = 'inactive' | 'pending' | 'firing' | 'unknown'
+
+// Активный алерт правила. Аннотации — с подставленными значениями.
+export interface ActiveAlert {
+  labels: Record<string, string>
+  annotations: Record<string, string>
+  activeAt: string
+}
+
+// Правило алерта из monitoring/alerts.yml. Аннотации — шаблоны, как в файле.
+export interface AlertRule {
+  name: string
+  state: AlertState
+  health: 'ok' | 'err' | 'unknown'
+  annotations: Record<string, string>
+  alerts: ActiveAlert[]
+}
+
+// Ответ HTTP API Prometheus (не grpc-gateway), только нужные поля.
+export interface PrometheusRulesResponse {
+  data: { groups: { rules: AlertRule[] }[] }
+}
